@@ -1403,10 +1403,11 @@ window.__ndStart=initStore;
 #login button.ghost{background:none;color:#d9b878;padding:6px}
 #login .msg{font-size:.9em;color:#ffb38a;min-height:1.2em}
 </style>
-<div id="login" hidden><form class="box" id="loginForm"><h1>Nosso Dia</h1><p style="margin:0;opacity:.8">Entre com o seu e-mail.</p>
+<div id="login" hidden><form class="box" id="loginForm"><h1>Nosso Dia</h1><p style="margin:0;opacity:.8">Entre com o seu Google ou com e-mail e senha.</p>
 <input id="lgEmail" type="email" autocomplete="username" placeholder="E-mail" required>
 <input id="lgSenha" type="password" autocomplete="current-password" placeholder="Senha (mínimo 6 letras)" required minlength="6">
 <button type="submit">Entrar</button>
+<button type="button" id="lgGoogle" style="background:#f4e7d4;color:#251306">Entrar com Google</button>
 <button type="button" class="ghost" id="lgCriar">Primeira vez? Criar minha senha</button>
 <button type="button" class="ghost" id="lgEsqueci">Esqueci a senha</button>
 <div class="msg" id="lgMsg"></div></form></div>
@@ -1426,11 +1427,13 @@ window.__ndStart=initStore;
   window.ndSair=()=>auth.signOut().then(()=>location.reload());
   window.ndImportar=async(obj,prog)=>{let n=0;for(const c of Object.keys(obj)){for(const d of obj[c]){const {id,...data}=d;await fs.collection(c).doc(id).set(data);n++;prog&&prog(n)}}return n};
   const L=document.getElementById("login"),M=document.getElementById("lgMsg");
-  const erro=e=>({"auth/invalid-credential":"E-mail ou senha não conferem.","auth/wrong-password":"Senha errada.","auth/user-not-found":"Esse e-mail ainda não tem senha. Toque em Criar minha senha.","auth/email-already-in-use":"Esse e-mail já tem senha. É só entrar.","auth/weak-password":"A senha precisa de pelo menos 6 letras.","auth/too-many-requests":"Muitas tentativas. Espere um pouco."}[e&&e.code]||"Não deu certo: "+(e&&e.message||""));
+  const erro=e=>({"auth/invalid-credential":"E-mail ou senha não conferem.","auth/wrong-password":"Senha errada.","auth/user-not-found":"Esse e-mail ainda não tem senha. Toque em Criar minha senha.","auth/email-already-in-use":"Esse e-mail já tem senha. É só entrar.","auth/weak-password":"A senha precisa de pelo menos 6 letras.","auth/too-many-requests":"Muitas tentativas. Espere um pouco.","auth/operation-not-allowed":"Esse jeito de entrar ainda não está ligado no Firebase.","auth/unauthorized-domain":"Falta autorizar este endereço no Firebase.","permission-denied":"Este e-mail não tem acesso ao Nosso Dia."}[e&&e.code]||"Não deu certo: "+(e&&e.message||""));
   const em=()=>document.getElementById("lgEmail").value.trim(),pw=()=>document.getElementById("lgSenha").value;
   document.getElementById("loginForm").addEventListener("submit",e=>{e.preventDefault();M.textContent="Entrando…";auth.signInWithEmailAndPassword(em(),pw()).catch(x=>M.textContent=erro(x))});
   document.getElementById("lgCriar").addEventListener("click",()=>{if(!em()||pw().length<6){M.textContent="Escreva o e-mail e uma senha de 6 letras ou mais.";return}M.textContent="Criando…";auth.createUserWithEmailAndPassword(em(),pw()).catch(x=>M.textContent=erro(x))});
   document.getElementById("lgEsqueci").addEventListener("click",()=>{if(!em()){M.textContent="Escreva o seu e-mail primeiro.";return}auth.sendPasswordResetEmail(em()).then(()=>M.textContent="Mandei um e-mail para trocar a senha.").catch(x=>M.textContent=erro(x))});
+  document.getElementById("lgGoogle").addEventListener("click",()=>{M.textContent="Abrindo o Google…";const pv=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(pv).catch(x=>{if(x&&(x.code==="auth/popup-blocked"||x.code==="auth/operation-not-supported-in-this-environment"))auth.signInWithRedirect(pv);else M.textContent=erro(x)})});
+  auth.getRedirectResult().catch(x=>M.textContent=erro(x));
   let started=false;
   auth.onAuthStateChanged(u=>{if(u){L.hidden=true;if(!started){started=true;const go=()=>window.__ndStart?window.__ndStart():setTimeout(go,30);go()}}else{L.hidden=false}});
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
