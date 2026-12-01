@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Só os dois e-mails do casal leem e escrevem.
+    function doCasal() {
+      return request.auth != null
+        && request.auth.token.email.lower() in ['EMAIL_DA_RUTH', 'EMAIL_DO_RE'];
+    }
+    match /{document=**} {
+      allow read, write: if doCasal();
+    }
+  }
+}
