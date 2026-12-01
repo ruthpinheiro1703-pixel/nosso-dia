@@ -276,6 +276,23 @@ body[data-area="familia"] .check{width:38px;height:38px}
 .li{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .li .grow{flex:1}
 .chipsgrid{display:flex;flex-wrap:wrap;gap:8px}
+.ckgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.ck{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 9px;text-align:left;color:var(--fg);font-size:.92em;min-width:0;width:100%}
+.ck .bx{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid var(--accent);display:grid;place-items:center;background:transparent;color:var(--on-accent)}
+.ck .bx svg{width:13px;height:13px}
+.ck.on .bx{background:var(--accent)}
+.ck.on .n{color:var(--muted)}
+.ck .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ck .q{display:block;font-size:.78em;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ckwrap{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+.ckwrap .ck{border:0;background:none;padding-right:2px}
+.ckwrap.urg{border-color:var(--accent)}
+.ckwrap .flag{padding:6px 8px;flex:none}
+.ckwrap .flag svg{width:16px;height:16px}
+.ckwrap .del{border:0;background:none;color:var(--neg);padding:6px 8px;display:grid;flex:none}
+.ckwrap .del svg{width:16px;height:16px}
+.grp{font-size:.78em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 2px 6px}
+.grp:first-child{margin-top:0}
 .itemchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:8px 14px;font-size:.92em}
 .itemchip button{border:0;background:none;color:var(--neg);padding:0;display:grid}
 .itemchip svg{width:16px;height:16px}
@@ -883,14 +900,21 @@ function vCasa(){
   const falta=its.filter(x=>!x.feito).sort((a,b)=>(b.flag?1:0)-(a.flag?1:0)||byNome(a,b)),tem=its.filter(x=>x.feito).sort(byNome);
   h+=`<div class="seg" role="group" aria-label="Listas" style="margin-top:10px">${Object.entries(LISTAS).map(([k,t])=>{const c=S.compras.filter(x=>x.lista===k&&!x.feito).length;return `<button data-act="lista" data-k="${k}" aria-pressed="${L===k}">${t}${c?` (${c})`:""}</button>`}).join("")}</div>
   <section class="blk"><form class="addrow" id="addItem"><input id="itNome" placeholder="Novo item em ${esc(LISTAS[L])}" aria-label="Item" autocomplete="off" list="itensLista"><datalist id="itensLista">${tem.map(x=>`<option value="${esc(x.nome)}">`).join("")}</datalist><input id="itQtd" placeholder="Qtd" aria-label="Quantidade"><button class="btn sm" type="submit">Pôr</button></form></section>
-  <section class="blk"><div class="blkhead"><h2>Falta comprar (${falta.length})</h2></div>${falta.length?`<div class="list">${falta.map(itemRow).join("")}</div>`:`<div class="empty">Nada faltando em ${esc(LISTAS[L])}. Quando algo acabar, toque nele em "Tem em casa" e ele sobe para cá.</div>`}</section>
+  <section class="blk"><div class="blkhead"><h2>Falta comprar (${falta.length})</h2></div>${falta.length?`<div class="ckgrid">${falta.map(itemRow).join("")}</div>`:`<div class="empty">Nada faltando em ${esc(LISTAS[L])}. Quando algo acabar, toque nele em "Tem em casa" e ele sobe para cá.</div>`}</section>
   <section class="blk"><div class="blkhead"><h2>Tem em casa (${tem.length})</h2>${its.length?`<button class="link" data-act="editarLista">${st.editLista?"Pronto":"Editar itens"}</button>`:""}</div>
-  ${tem.length?`<div class="chipsgrid">${tem.map(x=>st.editLista?`<span class="itemchip"><span>${esc(x.nome)}</span><button data-act="itemDel" data-id="${esc(x.id)}" aria-label="Tirar ${esc(x.nome)} da lista de vez">${I.x}</button></span>`:`<button class="itemchip" data-act="itemOk" data-id="${esc(x.id)}" aria-label="Marcar que acabou ${esc(x.nome)}">${esc(x.nome)}</button>`).join("")}</div>`:`<div class="empty">A lista completa da casa fica aqui.${BASICO[L]?` <button class="link" data-act="listaBasica" data-k="${L}">Começar com uma lista básica</button>`:""}</div>`}</section>
-  <p class="hint">Os itens nunca somem: a lista completa fica guardada. Marcou que acabou, vai para "Falta comprar". Quem comprou toca no círculo e o item volta para "Tem em casa". A bandeirinha marca urgência. Para apagar um item de vez, use "Editar itens".</p>`;
+  ${tem.length?gruposCasa(L,tem):`<div class="empty">A lista completa da casa fica aqui.${BASICO[L]?` <button class="link" data-act="listaBasica" data-k="${L}">Começar com uma lista básica</button>`:""}</div>`}</section>
+  <p class="hint">Os itens nunca somem: a lista completa fica guardada. Marcou que acabou, vai para "Falta comprar". Quem comprou toca no quadradinho e o item volta para "Tem em casa". A bandeirinha marca urgência. Para apagar um item de vez, use "Editar itens".</p>`;
   return h;
 }
 const BASICO={mercado:["Arroz","Feijão","Macarrão","Óleo","Açúcar","Café","Sal","Leite","Ovos","Farinha de trigo","Molho de tomate","Manteiga","Pão de forma","Papel higiênico","Sabão em pó","Detergente","Amaciante","Desinfetante","Esponja","Sabonete","Shampoo","Pasta de dente","Saco de lixo"],feira:["Banana","Maçã","Mamão","Laranja","Limão","Tomate","Cebola","Alho","Batata","Cenoura","Alface","Cheiro-verde"],acougue:["Frango (peito)","Coxa e sobrecoxa","Carne moída","Bife","Linguiça","Costela"]};
-const itemRow=x=>`<div class="li"><button class="check" data-act="itemOk" data-id="${esc(x.id)}" aria-label="Comprei ${esc(x.nome)}"></button><div class="grow" style="min-width:0"><div class="t">${esc(x.nome)}</div>${x.qtd||x.por?`<div class="s">${[x.qtd,x.por?"pediu: "+nomeDe(x.por):""].filter(Boolean).map(esc).join(" · ")}</div>`:""}</div><button class="flag ${x.flag?"on":""}" data-act="itemFlag" data-id="${esc(x.id)}" aria-label="Urgente">${I.flag}</button></div>`;
+const itemRow=x=>`<div class="ckwrap ${x.flag?"urg":""}"><button class="ck" data-act="itemOk" data-id="${esc(x.id)}" aria-label="Comprei ${esc(x.nome)}"><span class="bx"></span><span class="n">${esc(x.nome)}${x.qtd||x.por?`<span class="q">${[x.qtd,x.por?"pediu: "+nomeDe(x.por):""].filter(Boolean).map(esc).join(" · ")}</span>`:""}</span></button><button class="flag ${x.flag?"on":""}" data-act="itemFlag" data-id="${esc(x.id)}" aria-label="Urgente">${I.flag}</button></div>`;
+const temRow=x=>st.editLista?`<div class="ckwrap"><span class="ck on"><span class="bx">${I.ok}</span><span class="n">${esc(x.nome)}</span></span><button class="del" data-act="itemDel" data-id="${esc(x.id)}" aria-label="Tirar ${esc(x.nome)} da lista de vez">${I.x}</button></div>`:`<button class="ck on" data-act="itemOk" data-id="${esc(x.id)}" aria-label="Acabou ${esc(x.nome)}"><span class="bx">${I.ok}</span><span class="n">${esc(x.nome)}</span></button>`;
+const GRUPOS_MERCADO=[["Despensa",/arroz|feij|macarr|óleo|oleo|açúcar|acucar|café|cafe|sal\b|farinha|molho|aveia|biscoito|bolacha|azeite|tempero|fub|milho|enlatad|atum|sardinha|achocolat|granola|pipoca/i],["Geladeira",/leite|ovo|manteiga|queijo|presunto|iogurte|requeij|margarina|creme de leite|pão|pao|suco|frios|mussarela|muçarela/i],["Limpeza",/sabão|sabao|detergente|amaciante|desinfet|esponja|água sanit|agua sanit|alvejante|multiuso|saco de lixo|vassoura|pano|lustra|limpa/i],["Higiene",/papel higi|sabonete|shampoo|xampu|condicion|pasta de dente|creme dental|escova|desodor|absorvente|fio dental|algod|cotonete/i]];
+function gruposCasa(L,tem){
+  if(L!=="mercado"||tem.length<10)return `<div class="ckgrid">${tem.map(temRow).join("")}</div>`;
+  const g={};tem.forEach(x=>{const k=(GRUPOS_MERCADO.find(([,re])=>re.test(x.nome))||["Outros"])[0];(g[k]=g[k]||[]).push(x)});
+  return [...GRUPOS_MERCADO.map(a=>a[0]),"Outros"].filter(k=>g[k]).map(k=>`<div class="grp">${k} (${g[k].length})</div><div class="ckgrid">${g[k].map(temRow).join("")}</div>`).join("");
+}
 
 /* ================= ESTANTE ================= */
 const GEN_COR={"Romance":"#a3473a","Dark":"#3d2a33","Distopia":"#3f5a6b","Comédia Romantica":"#b06a2c","Comédia Romântica":"#b06a2c","Romance Paranormal":"#5b3b75","Fantasia":"#2f6a4f","Romantasia":"#7a4a1f"};
