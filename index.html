@@ -244,6 +244,29 @@ body[data-perfil="renan"]:not([data-area="familia"]) .fab{border-radius:14px;tra
 .swipe>.item{position:relative;touch-action:pan-y;transition:transform .2s ease}
 .swipe>.item.drag{transition:none}
 .carsum{display:grid;gap:8px}
+.trilha{position:relative;overflow:hidden;background:linear-gradient(170deg,var(--surface2),var(--surface))}
+.tsvg{display:block;width:100%;height:auto;margin-top:6px;overflow:visible}
+.troad{fill:none;stroke:var(--bg);stroke-width:22;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.troad2{fill:none;stroke:var(--line);stroke-width:24;stroke-linecap:round;stroke-linejoin:round;opacity:.35}
+.tline{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:6 7;opacity:.55}
+.tdot{stroke:var(--bg);stroke-width:2.5}
+.tini{fill:#fff;font-size:12px;font-weight:700;text-anchor:middle;pointer-events:none}
+.tmes{fill:var(--muted);font-size:9px;font-weight:700;letter-spacing:.06em;text-anchor:middle;text-transform:uppercase}
+.tfut{fill:var(--line)}
+.tnow{fill:var(--accent);stroke:var(--bg);stroke-width:2.5}
+.tbook{fill:var(--on-accent)}
+.tpulse{fill:var(--accent);opacity:.25;transform-box:fill-box;transform-origin:center;animation:tp 1.8s ease-in-out infinite}
+@keyframes tp{0%,100%{transform:scale(.8);opacity:.35}50%{transform:scale(1.25);opacity:.08}}
+.tcast{fill:var(--muted);opacity:.55}
+.tcastle.ok .tcast{opacity:1}
+.tcastle.ok .tcast{fill:var(--accent)}
+.tflag{fill:var(--accent);stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round}
+.tglow{fill:var(--accent);opacity:.06}
+.tcastle.ok .tglow{opacity:.16}
+.tstart{fill:var(--muted);font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.tstop{cursor:pointer}
+@media (prefers-reduced-motion:reduce){.tpulse{animation:none}}
+
 .form{display:grid;gap:12px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
 .field{display:grid;gap:5px;min-width:0}
 .field>span{font-size:.8em;font-weight:700;color:var(--muted)}
@@ -989,6 +1012,50 @@ function starsHtml(n,big){
     out.push(`<svg viewBox="0 0 24 24"><defs><linearGradient id="${gid}"><stop offset="${f*100}%" stop-color="currentColor"/><stop offset="${f*100}%" stop-color="transparent"/></linearGradient></defs><path d="${path}" fill="url(#${gid})" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`)}
   return `<span class="stars ${big?"big":""}" aria-label="${n?String(n).replace(".",",")+" de 5":"sem nota"}">${out.join("")}</span>`;
 }
+
+function metaLivros(ano){
+  const c=S.config.find(x=>x.id==="estante")||{},m=c.metas&&+c.metas[ano];if(m)return m;
+  const n=y=>S.livros.filter(b=>b.status!=="lendo"&&b.status!=="quero"&&String(b.mes||"").startsWith(String(y))).length;
+  return Math.max(12,Math.ceil(Math.max(n(ano),n(+ano-1))/10)*10);
+}
+function trilhaCastelo(ano,lidos,lendo){
+  const meta=metaLivros(ano),ord=lidos.slice().sort((a,b)=>String(a.mes).localeCompare(String(b.mes))||String(a.titulo).localeCompare(String(b.titulo),"pt-BR"));
+  const atual=String(ano)===String(today().getFullYear())?lendo:[];
+  const N=Math.ceil(Math.max(meta,ord.length+atual.length)/5)*5,rows=N/5,RH=62,W=340,top=118,H=top+rows*RH+20,X=[44,107,170,233,296];
+  const pt=i=>{const r=Math.floor(i/5),c=i%5,x=r%2?X[4-c]:X[c];return [x,H-40-r*RH]};
+  let d="";const P=[];for(let i=0;i<N;i++)P.push(pt(i));
+  d=`M ${P[0][0]-30} ${P[0][1]+18} Q ${P[0][0]-12} ${P[0][1]} ${P[0][0]} ${P[0][1]}`;
+  for(let i=1;i<N;i++){const [x0,y0]=P[i-1],[x1,y1]=P[i];
+    if(y1===y0){const mx=(x0+x1)/2,w=(i%2?-7:7);d+=` Q ${mx} ${y0+w} ${x1} ${y1}`}
+    else{const side=x0>W/2?W+2:-2;d+=` C ${side} ${y0} ${side} ${y1} ${x1} ${y1}`}}
+  const [lx,ly]=P[N-1];d+=` C ${lx} ${ly-40} ${W/2} ${top+30} ${W/2} ${top-6}`;
+  const feitos=ord.length,ok=feitos>=meta;
+  const stops=P.map(([x,y],i)=>{
+    if(i<feitos){const b=ord[i],cor=GEN_COR[b.genero]||"#6e3b1b",ini=esc(String(b.titulo||"?").trim().charAt(0).toUpperCase());
+      const mesNovo=i===0||String(ord[i-1].mes).slice(5,7)!==String(b.mes).slice(5,7);
+      return `<g class="tstop" data-act="editLivro" data-id="${esc(b.id)}" role="button" aria-label="${esc(b.titulo)}">${mesNovo?`<text x="${x}" y="${y-19}" class="tmes">${MESC[(+String(b.mes).slice(5,7)||1)-1]}</text>`:""}<circle cx="${x}" cy="${y}" r="14" fill="${cor}" class="tdot"/><text x="${x}" y="${y+5}" class="tini">${ini}</text></g>`}
+    const j=i-feitos;if(j<atual.length){const b=atual[j];
+      return `<g class="tstop" data-act="editLivro" data-id="${esc(b.id)}" role="button" aria-label="Lendo ${esc(b.titulo)}"><circle cx="${x}" cy="${y}" r="20" class="tpulse"/><circle cx="${x}" cy="${y}" r="14" class="tnow"/><path d="M${x-7} ${y-5}h6a2 2 0 0 1 1 1v9a2 2 0 0 0-1-1h-6zM${x+7} ${y-5}h-6a2 2 0 0 0-1 1v9a2 2 0 0 1 1-1h6z" class="tbook"/></g>`}
+    return i<meta?`<circle cx="${x}" cy="${y}" r="5" class="tfut"/>`:`<circle cx="${x}" cy="${y}" r="3" class="tfut" opacity=".4"/>`}).join("");
+  const cx=W/2,cyb=top-4;
+  const castle=`<g data-act="metaLivros" role="button" aria-label="Meta do ano: ${meta} livros" class="tcastle ${ok?"ok":""}" style="transform:scale(1.25);transform-origin:${cx}px ${cyb}px"><circle cx="${cx}" cy="${cyb-40}" r="58" class="tglow"/>
+   <path d="M${cx-46} ${cyb} v-38 h8 v-8 h7 v8 h7 v-8 h7 v8 h8 v-22 l-6 0 l12 -26 l12 26 l-6 0 v22 h8 v-8 h7 v8 h7 v-8 h7 v8 h8 v38 z M${cx-7} ${cyb} v-14 a7 7 0 0 1 14 0 v14 z" fill-rule="evenodd" class="tcast"/>
+   <path d="M${cx} ${cyb-86} v-14 l12 5 l-12 5" class="tflag"/></g>`;
+  const falta=Math.max(0,meta-feitos);
+  return `<section class="blk"><div class="trilha card">
+   <div class="row between" style="align-items:flex-start;gap:10px"><div><h3>Caminho para o castelo</h3><p class="sub" style="font-size:.86em;margin-top:2px">${ok?`Você chegou ao castelo! ${feitos} livros em ${ano}.`:`${feitos} de ${meta} livros · faltam ${falta} até o castelo`}</p></div><button class="link" data-act="metaLivros">Meta</button></div>
+   <svg viewBox="0 0 ${W} ${H}" class="tsvg" role="img" aria-label="Trilha de leitura de ${ano}">
+    <path d="${d}" class="troad"/><path d="${d}" class="troad2"/><path d="${d}" class="tline"/>
+    ${castle}${stops}
+    <text x="${P[0][0]-26}" y="${P[0][1]+38}" class="tstart">início</text>
+   </svg>
+   <p class="hint" style="margin-top:4px">Cada livro lido é uma parada na estrada${atual.length?", o livro com brilho é o que você está lendo":""}. Toque numa parada para abrir o livro e no castelo para mudar a meta.</p></div></section>`;
+}
+function formMetaLivros(){
+  const ano=st.anoLivros,c=S.config.find(x=>x.id==="estante")||{id:"estante",metas:{}};
+  openSheet(`<h2>Meta de ${ano}</h2><p class="sub">Quantos livros até chegar ao castelo?</p><form class="form" id="f"><label class="field"><span>Livros no ano</span><input id="mL" type="number" inputmode="numeric" min="1" max="500" value="${metaLivros(ano)}"></label><div class="btns"><button class="btn" type="submit" style="flex:1">Salvar</button><button type="button" class="btn ghost" data-act="close">Cancelar</button></div></form>`,root=>{
+    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();const v=Math.max(1,Math.min(500,+val(root,"#mL")||12));save("config",Object.assign({},c,{id:"estante",metas:Object.assign({},c.metas||{},{[ano]:v})}));closeSheet();toast("Meta salva")})});
+}
 function vEstante(){
   const ano=st.anoLivros,lidos=S.livros.filter(b=>b.status!=="lendo"&&b.status!=="quero"&&String(b.mes||"").startsWith(ano));
   const lendo=S.livros.filter(b=>b.status==="lendo"),quero=S.livros.filter(b=>b.status==="quero");
@@ -999,8 +1066,9 @@ function vEstante(){
   const gen=cont("genero"),fmt=cont("formato"),aut=cont("autor").slice(0,3);
   const icon=lsGet("nd_icone","estrela");
   let h=`<div class="hello"><div class="eyebrow">Biblioteca da Ruth</div><h1>Estante</h1><p class="sub">Cada livro é um reino visitado.</p></div>
-  <section class="blk"><div class="monthnav"><button class="iconbtn" data-act="anoL" data-d="-1" aria-label="Ano anterior">${I.prev}</button><b>${ano}</b><button class="iconbtn" data-act="anoL" data-d="1" aria-label="Próximo ano">${I.next}</button></div>
-  <div class="kpis">${kpi("Livros lidos",String(lidos.length),porMes[today().getMonth()]+" neste mês")}${kpi("Nota média",media?media.toFixed(2).replace(".",","):"—",notas.length+" com nota")}${kpi("Favorito",best?esc(best.titulo):"—",best?String(best.nota).replace(".",",")+" de 5":"")}${kpi("Autora mais lida",aut[0]?esc(aut[0][0]):"—",aut[0]?aut[0][1]+" livros":"")}</div></section>
+  <section class="blk"><div class="monthnav"><button class="iconbtn" data-act="anoL" data-d="-1" aria-label="Ano anterior">${I.prev}</button><b>${ano}</b><button class="iconbtn" data-act="anoL" data-d="1" aria-label="Próximo ano">${I.next}</button></div></section>
+  ${trilhaCastelo(ano,lidos,lendo)}
+  <section class="blk"><div class="kpis">${kpi("Livros lidos",String(lidos.length),porMes[today().getMonth()]+" neste mês")}${kpi("Nota média",media?media.toFixed(2).replace(".",","):"—",notas.length+" com nota")}${kpi("Favorito",best?esc(best.titulo):"—",best?String(best.nota).replace(".",",")+" de 5":"")}${kpi("Autora mais lida",aut[0]?esc(aut[0][0]):"—",aut[0]?aut[0][1]+" livros":"")}</div></section>
   <section class="blk"><div class="card"><h3>Livros por mês</h3><div class="cols">${porMes.map((n,i)=>`<div><b class="num">${n||""}</b><i style="height:${n/mx*80}%"></i><span>${MESC[i]}</span></div>`).join("")}</div></div></section>
   <section class="blk"><div class="kpis">
     <div class="card"><h3 style="margin-bottom:8px">Gêneros</h3>${gen.map(([k,v])=>`<div><div class="row between" style="font-size:.86em"><span>${esc(k)}</span><b class="num">${v}</b></div><div class="bar" style="margin:3px 0 6px"><i style="width:${v/lidos.length*100}%"></i></div></div>`).join("")||'<p class="muted">—</p>'}</div>
@@ -1488,7 +1556,7 @@ document.addEventListener("click",e=>{
     novoCartao:()=>formCartao(null,D.k?{cartao:D.k}:null),novoCartaoCad:()=>formCartaoCad(),editCartaoCad:()=>formCartaoCad(cartoesList().find(c=>c.id===D.k)),editCartao:()=>{const x=S.cartao.find(y=>y.id===id);if(x)formCartao(x)},
     anoL:()=>{st.anoLivros=String(+st.anoLivros+ +D.d);render()},
     icone:()=>{lsSet("nd_icone",D.v);render()},
-    novoLivro:()=>formLivro(),editLivro:()=>{const b=S.livros.find(y=>y.id===id);if(b)formLivro(b)},
+    novoLivro:()=>formLivro(),metaLivros:()=>formMetaLivros(),editLivro:()=>{const b=S.livros.find(y=>y.id===id);if(b)formLivro(b)},
     ponto:()=>baterPonto(),diaCogna:()=>formDiaCogna(D.d),cfgCogna:()=>formCfgCogna(),
     close:()=>closeSheet()
   }[act];
