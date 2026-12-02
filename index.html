@@ -1627,7 +1627,9 @@ window.__ndStart=initStore;
   auth.getRedirectResult().catch(x=>M.textContent=erro(x));
   let started=false;
   auth.onAuthStateChanged(u=>{if(u){L.hidden=true;if(!started){started=true;const go=()=>window.__ndStart?window.__ndStart():setTimeout(go,30);go()}}else{L.hidden=false}});
-  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if("serviceWorker" in navigator){const tinha=!!navigator.serviceWorker.controller;let rec=false;
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{if(tinha&&!rec){rec=true;location.reload()}});
+    navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const chk=()=>r.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}).catch(()=>{});}
 })();
 </script>
 </body>
