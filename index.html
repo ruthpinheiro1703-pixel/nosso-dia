@@ -249,6 +249,21 @@ body[data-perfil="renan"]:not([data-area="familia"]) .fab{border-radius:14px;tra
 .swipe>.item{position:relative;touch-action:pan-y;transition:transform .2s ease}
 .swipe>.item.drag{transition:none}
 .carsum{display:grid;gap:8px}
+.lapcard{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;align-items:center}
+.lap{width:100%;height:auto}
+.lp-track{fill:none;stroke:rgba(255,255,255,.1);stroke-width:10;stroke-linejoin:round}
+.lp-kerb{fill:none;stroke:rgba(255,255,255,.18);stroke-width:1;stroke-dasharray:4 4;stroke-linejoin:round}
+.lp-done{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px var(--accent))}
+.lp-start{fill:#fff}
+.lp-car{fill:#fff}.lp-glow{fill:var(--accent);opacity:.35}
+.lapn{font-family:var(--display);font-style:italic;font-weight:900;font-size:2.6em;line-height:1}.lapn span{font-size:.5em;color:var(--accent)}
+.platrow{display:grid;grid-template-columns:12px 1fr 110px 58px;gap:8px;align-items:center}
+.platrow input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 10px;font-size:16px;min-width:0}
+.pdot{display:inline-block;width:10px;height:10px;border-radius:50%}
+.pos-n{font-family:var(--display);font-style:italic;color:var(--accent)}
+.laps{position:relative}.laps i{opacity:.55}.laps .hit i{background:var(--pos);opacity:1}.laps .cur span{color:var(--accent);font-weight:700}
+.metaline{position:absolute;left:0;right:0;border-top:2px dashed var(--warn);opacity:.7;pointer-events:none}
+
 .rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .rtile{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:8px;text-align:left;background:linear-gradient(160deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:calc(var(--radius) - 4px);padding:12px;min-width:0;color:var(--fg)}
 .rtile .ri{grid-row:1;color:var(--accent);display:grid}.rtile .ri svg{width:18px;height:18px}
@@ -607,8 +622,9 @@ const I={
   outros:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/></svg>'
 };
 I.familia_box=I.familia;
-const tabsFor=()=>[["hoje","Hoje"],["agenda","Agenda"],["fin","Finanças"],["familia","Casa"]].concat(me()==="ruth"?[["meu","Meu espaço"]]:[]);
+const tabsFor=()=>[["hoje","Hoje"],["agenda","Agenda"],["fin","Finanças"],["familia","Casa"]].concat(me()==="ruth"?[["cogna","Cogna"],["livros","Estante"]]:[["podio","Pódio"]]);
 const TABICON={familia:"casa",meu:"livros"};
+I.podio='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21V11h6v10M3 21v-6h6M15 21v-8h6v8M2 21h20"/><path d="M12 3l1.2 2.4 2.6.4-1.9 1.8.5 2.6L12 9l-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z"/></svg>';
 function vMeu(){
   const seg=st.meuSeg==="cogna"?"cogna":"livros",h=seg==="cogna"?vCogna():vEstante();
   const bar=`<div class="seg" role="group" aria-label="Meu espaço" style="margin-top:10px">${[["livros","Estante"],["cogna","Cogna"]].map(([k,t])=>`<button data-act="meuSeg" data-k="${k}" aria-pressed="${seg===k}">${t}</button>`).join("")}</div>`;
@@ -690,7 +706,7 @@ function resumoHoje(p){
     tile(I.fin||I.outros,"Contas na semana",cp.length?String(cp.length):"Nenhuma",cp.length?brl(vt):"tudo em dia",'data-act="goFin" data-seg="caixinhas"',cp.some(x=>x.atrasada)?"alert":""),
     tile(I.casa||I.outros,"Falta comprar",falta.length?String(falta.length):"Nada",urg?urg+" urgente"+(urg>1?"s":""):"na lista de compras",'data-act="goCasa"',urg?"alert":"")];
   if(p==="ruth")t.push(tile(I.livros||I.outros,"Lendo agora",lendo.length?esc(lendo[0].titulo):"—",lendo.length>1?"+"+(lendo.length-1)+" livros":"Estante",'data-act="goMeu" data-k="livros"'));
-  else{const c=corridasHoje();t.push(tile(I.carro||I.outros,"Corridas hoje",brl(c.hoje),"meta "+brl(c.meta),'data-act="novaCorrida"',c.hoje>=c.meta?"ok":""))}
+  else{const c=corridasHoje(),pc=Math.round(c.hoje/c.meta*100);t.push(tile(I.podio,"Volta de hoje",pc+"%",pc>=100?"bandeira quadriculada!":"da meta do dia",'data-act="goPodio"',pc>=100?"ok":""))}
   return `<section class="blk"><div class="rgrid">${t.join("")}</div>${backupLembrete()}</section>`;
 }
 function provasCard(){
@@ -708,13 +724,56 @@ function corridasHoje(){
   const bat=[...new Set(mes.map(l=>l.data))].filter(d=>mes.filter(l=>l.data===d).reduce((s,l)=>s+(+l.valor||0),0)>=metaCorridas()).length;
   return {hoje:dia,meta:metaCorridas(),mes:tot,dias,media:dias?tot/dias:0,bat};
 }
+const PISTA="M 60 88 L 150 88 C 186 88 206 76 206 54 C 206 36 190 28 174 36 L 136 56 C 122 63 110 54 116 42 L 126 22 C 132 10 122 4 110 4 L 44 4 C 22 4 12 18 12 38 L 12 64 C 12 80 24 88 40 88 Z";
+let _pista=null;function pontoPista(pct){try{if(!_pista){const sv=document.createElementNS("http://www.w3.org/2000/svg","svg");sv.setAttribute("width","0");sv.setAttribute("height","0");sv.style.position="absolute";_pista=document.createElementNS("http://www.w3.org/2000/svg","path");_pista.setAttribute("d",PISTA);sv.appendChild(_pista);document.body.appendChild(sv)}const L=_pista.getTotalLength(),q=_pista.getPointAtLength(L*Math.min(1,pct/100));return [q.x,q.y]}catch(e){return [40,92]}}
 function corridasCard(){
-  const c=corridasHoje(),pct=Math.min(100,c.hoje/c.meta*100);
-  return `<section class="blk"><div class="blkhead"><h2>Corridas</h2><button class="link" data-act="metaCorr">Meta ${brl(c.meta)}</button></div>
-  <div class="card row" style="gap:16px;align-items:center"><div class="ring" style="--p:${pct.toFixed(1)}"><div><b class="num">${Math.round(pct)}%</b><span>da meta</span></div></div>
-  <div class="grow" style="min-width:0"><div class="t" style="font-weight:700">${brl(c.hoje)} hoje</div><div class="sub" style="font-size:.86em">${c.hoje>=c.meta?"Meta do dia batida!":"Faltam "+brl(c.meta-c.hoje)+" para a meta"}</div>
-  <button class="btn sm" data-act="novaCorrida" style="margin-top:8px">Lançar corridas</button></div></div>
-  <div class="kpis" style="margin-top:8px">${kpi("No mês",brl(c.mes),c.dias+" dia"+(c.dias===1?"":"s")+" rodando")}${kpi("Média por dia",brl(c.media),c.bat+" dia"+(c.bat===1?"":"s")+" com meta batida")}</div></section>`;
+  const c=corridasHoje(),pct=Math.min(100,c.hoje/c.meta*100),pc=Math.round(c.hoje/c.meta*100),[x,y]=pontoPista(pct),ok=pc>=100;
+  return `<section class="blk"><div class="blkhead"><h2>Volta de hoje</h2><button class="link" data-act="goPodio">Pódio</button></div>
+  <button class="card lapcard" data-act="goPodio" style="width:100%;text-align:left">
+   <svg viewBox="0 0 220 100" class="lap" aria-hidden="true"><path d="${PISTA}" class="lp-track"/><path d="${PISTA}" class="lp-kerb"/><path d="${PISTA}" pathLength="100" class="lp-done" style="stroke-dasharray:${pct} 100"/>
+   <g transform="translate(60 88)"><rect x="-1.5" y="-7" width="3" height="14" class="lp-start"/></g>
+   <circle cx="${x}" cy="${y}" r="6" class="lp-glow"/><circle cx="${x}" cy="${y}" r="3.5" class="lp-car"/></svg>
+   <div class="lapinfo"><div class="num lapn">${pc}<span>%</span></div><div class="sub" style="font-size:.8em">${ok?"Bandeira quadriculada! Meta do dia batida.":c.hoje?"da volta completa hoje":"Ainda nos boxes. Bora pra pista!"}</div></div>
+  </button>
+  <div class="btns" style="margin-top:8px"><button class="btn sm" data-act="novaCorrida">Lançar volta</button><button class="btn ghost sm" data-act="goPodio">Ver telemetria</button></div></section>`;
+}
+const PLATS=[["uber","Uber","#e8e8e8"],["99","99","#ffcc00"],["indriver","InDriver","#c6f432"],["particular","Particular","#00d2be"]];
+const platNome=k=>(PLATS.find(p=>p[0]===k)||[k,"Outra"])[1];
+function formCorrida(){
+  const car=(S.carros.find(c=>c.ativo!==false&&c.uso==="corridas")||S.carros.find(c=>c.ativo!==false)||{}).id||null;
+  openSheet(`<h2>Lançar volta</h2><p class="sub">Coloque o que fez em cada app hoje. Pode deixar em branco o que não usou.</p><form class="form" id="f">
+  <label class="field"><span>Dia</span><input id="cD" type="date" value="${hoje()}"></label>
+  ${PLATS.map(([k,t,c])=>`<div class="platrow"><span class="pdot" style="background:${c}"></span><b>${t}</b><input data-pv="${k}" inputmode="decimal" placeholder="R$ 0,00" aria-label="Valor ${t}"><input data-pn="${k}" inputmode="numeric" placeholder="nº" aria-label="Corridas ${t}"></div>`).join("")}
+  <div class="grid2"><label class="field"><span>Horas rodando</span><input id="cH" inputmode="decimal" placeholder="Ex.: 8,5"></label><label class="field"><span>Km rodados</span><input id="cK" inputmode="numeric" placeholder="Ex.: 180"></label></div>
+  ${saveBtns(true)}</form>`,root=>{
+    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();const d=val(root,"#cD")||hoje(),H=num(val(root,"#cH")),K=num(val(root,"#cK"));
+      const its=PLATS.map(([k])=>({k,v:num(root.querySelector(`[data-pv="${k}"]`).value),n:+root.querySelector(`[data-pn="${k}"]`).value||0})).filter(x=>x.v>0);
+      if(!its.length){toast("Coloque o valor de pelo menos um app");return}
+      const tot=its.reduce((a,x)=>a+x.v,0);
+      its.forEach(x=>save("lanc",{tipo:"receita",cat:"Corridas",desc:"Corridas "+platNome(x.k),plataforma:x.k,valor:r2(x.v),corridas:x.n||null,horas:H?r2(H*x.v/tot):null,km:K?r2(K*x.v/tot):null,data:d,pagoPor:"renan",carroId:car,exemplo:false}));
+      closeSheet();const c=corridasHoje();toast(c.hoje>=c.meta?"Bandeira quadriculada! Meta batida 🏁":"Volta registrada")})});
+}
+function vPodio(){
+  const s0=st.semPodio||segunda(hoje()),dias=Array.from({length:7},(_,i)=>addDays(s0,i)),fim=dias[6];
+  const rec=S.lanc.filter(l=>l.tipo==="receita"&&l.cat==="Corridas"&&l.data>=s0&&l.data<=fim);
+  const gas=S.lanc.filter(l=>l.tipo==="despesa"&&l.carroId&&S.carros.some(c=>c.id===l.carroId&&c.uso==="corridas")&&l.data>=s0&&l.data<=fim);
+  const sv=a=>a.reduce((t,l)=>t+(+l.valor||0),0),tot=sv(rec),gt=sv(gas),hrs=rec.reduce((t,l)=>t+(+l.horas||0),0),km=rec.reduce((t,l)=>t+(+l.km||0),0),nc=rec.reduce((t,l)=>t+(+l.corridas||0),0);
+  const meta=metaCorridas(),porDia=dias.map(d=>sv(rec.filter(l=>l.data===d))),trab=porDia.filter(v=>v>0).length,bat=porDia.filter(v=>v>=meta).length;
+  const metaSem=meta*5,pctSem=Math.round(tot/metaSem*100),mx=Math.max(meta,...porDia),best=porDia.indexOf(Math.max(...porDia));
+  const pl=PLATS.map(([k,t,c])=>{const a=rec.filter(l=>(l.plataforma||"particular")===k),v=sv(a),h=a.reduce((x,l)=>x+(+l.horas||0),0),n=a.reduce((x,l)=>x+(+l.corridas||0),0);return {k,t,c,v,h,n}}).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const ant=S.lanc.filter(l=>l.tipo==="receita"&&l.cat==="Corridas"&&l.data>=addDays(s0,-7)&&l.data<s0),tant=sv(ant),dif=tant?Math.round((tot-tant)/tant*100):null;
+  const lbl=d=>parse(d).getDate()+" "+MESC[parse(d).getMonth()];
+  return `<div class="hello"><div class="eyebrow">Telemetria</div><h1>Pódio</h1><p class="sub">Como foi o GP desta semana.</p></div>
+  <section class="blk"><div class="monthnav"><button class="iconbtn" data-act="semP" data-d="-1" aria-label="Semana anterior">${I.prev}</button><b>${lbl(s0)} a ${lbl(fim)}</b><button class="iconbtn" data-act="semP" data-d="1" aria-label="Próxima semana">${I.next}</button></div>
+  <div class="kpis">${kpi("Faturamento",brl(tot),dif===null?"":(dif>=0?"▲ ":"▼ ")+Math.abs(dif)+"% vs semana passada","pos")}${kpi("Meta da semana",pctSem+"%","meta "+brl(metaSem)+" (5 voltas)",pctSem>=100?"pos":"")}
+  ${kpi("Lucro depois do pit stop",brl(tot-gt),"gastos do carro "+brl(gt),tot-gt>=0?"":"neg")}${kpi("Voltas na meta",bat+" de "+trab,trab?"dias rodados: "+trab:"nenhum dia ainda")}
+  ${kpi("Ganho por hora",hrs?brl(tot/hrs):"—",hrs?hrs.toFixed(1).replace(".",",")+" h rodando":"lance as horas")}${kpi("Ganho por km",km?brl(tot/km):"—",km?Math.round(km)+" km":"lance os km")}
+  ${kpi("Corridas",nc?String(nc):"—",nc?"ticket médio "+brl(tot/nc):"lance o nº de corridas")}${kpi("Pole position",porDia[best]>0?DIAS[parse(dias[best]).getDay()]:"—",porDia[best]>0?brl(porDia[best]):"")}</div></section>
+  <section class="blk"><div class="card"><h3 style="margin-bottom:6px">Voltas da semana</h3><div class="cols laps">${porDia.map((v,i)=>`<div class="${v>=meta?"hit":""} ${dias[i]===hoje()?"cur":""}"><b class="num">${v?Math.round(v):""}</b><i style="height:${v/mx*80}%"></i><span>${DC[parse(dias[i]).getDay()]}</span></div>`).join("")}</div>
+  <p class="hint" style="margin-top:6px">Barra verde: bateu a meta de ${brl(meta)} no dia (bandeira quadriculada).</p></div></section>
+  <section class="blk"><div class="card"><h3 style="margin-bottom:10px">Grid das plataformas</h3>${pl.length?`<div class="list">${pl.map((x,i)=>`<div><div class="row between" style="font-size:.9em"><span><b class="pos-n">P${i+1}</b> <span class="pdot" style="background:${x.c}"></span> ${esc(x.t)}</span><b class="num">${brl(x.v)}</b></div><div class="bar" style="margin-top:4px"><i style="width:${x.v/tot*100}%;background:${x.c}"></i></div><div class="s" style="font-size:.76em;color:var(--muted);margin-top:2px">${Math.round(x.v/tot*100)}% do total${x.h?" · "+brl(x.v/x.h)+"/h":""}${x.n?" · "+x.n+" corridas · "+brl(x.v/x.n)+" por corrida":""}</div></div>`).join("")}</div>`:'<p class="muted">Nenhuma volta lançada nesta semana.</p>'}</div></section>
+  <section class="blk"><div class="blkhead"><h2>Lançamentos</h2><button class="link" data-act="metaCorr">Meta ${brl(meta)}/dia</button></div>${rec.length?`<div class="list">${rec.slice().sort((a,b)=>String(b.data).localeCompare(a.data)).map(l=>lancRow({lanc:l,i:1,n:1,valor:+l.valor||0,mes:String(l.data).slice(0,7),data:l.data})).join("")}</div>`:'<div class="empty">Toque em "Lançar volta" depois de cada dia rodando.</div>'}
+  <button class="btn block" data-act="novaCorrida" style="margin-top:10px">Lançar volta</button></section>`;
 }
 function formMetaCorridas(){
   openSheet(`<h2>Meta de corridas</h2><p class="sub">Quanto o Rê quer fazer por dia.</p><form class="form" id="f"><label class="field"><span>Meta por dia</span><input id="mC" inputmode="decimal" value="${moneyStr(metaCorridas())}"></label>${saveBtns(true)}</form>`,root=>{
@@ -1311,7 +1370,7 @@ function render(){
   document.body.dataset.perfil=st.perfil;
   const fam=st.tab==="familia"&&(st.casaSeg==="familia"||(st.sub&&st.sub.k==="pessoa"));document.body.dataset.area=fam?"familia":"";
   document.querySelectorAll(".perfis button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.p===st.perfil));const f=fotoDe(b.dataset.p),nm=b.dataset.p==="ruth"?"Ruth":"Rê";b.innerHTML=(f?`<img class="mini" src="${f}" alt="">`:"")+nm});
-  if(st.tab==="cogna"||st.tab==="livros"){st.meuSeg=st.tab;st.tab="meu"}
+  if(st.tab==="meu"){st.tab=st.meuSeg==="cogna"?"cogna":"livros"}
   const tl=tabsFor();if(!tl.some(([k])=>k===st.tab)){st.tab="hoje";st.sub=null}
   $("#tabs").innerHTML=tl.map(([k,t])=>`<button data-act="tab" data-tab="${k}" ${st.tab===k?'aria-current="page"':""}>${I[TABICON[k]||k]}<span>${t}</span></button>`).join("");
   let h;
@@ -1320,7 +1379,7 @@ function render(){
   else if(st.sub&&st.sub.k==="carro")h=vCarro(st.sub.id);
   else if(st.sub&&st.sub.k==="box")h=vBox(st.sub.id);
   else if(st.sub&&st.sub.k==="pessoa")h=vPessoa(st.sub.id);
-  else h=st.tab==="fin"?vFin():st.tab==="agenda"?vAgenda():st.tab==="familia"?vCasa():st.tab==="meu"?vMeu():st.tab==="cogna"?vCogna():st.tab==="livros"?vEstante():vHoje();
+  else h=st.tab==="fin"?vFin():st.tab==="agenda"?vAgenda():st.tab==="familia"?vCasa():st.tab==="podio"?vPodio():st.tab==="cogna"?vCogna():st.tab==="livros"?vEstante():vHoje();
   h+=`<p class="sync ${mode==="shared"?"on":""}"><i></i>${mode==="shared"?"Compartilhado: o que um lança, o outro vê":"Conectando…"}</p>`;
   $("#app").innerHTML=h;
 }
@@ -1584,6 +1643,7 @@ function menuAdd(){
   if(st.tab==="familia"){formPessoa();return}
   if(st.tab==="livros"||(st.tab==="meu"&&st.meuSeg!=="cogna")){formLivro();return}
   if(st.tab==="cogna"||(st.tab==="meu"&&st.meuSeg==="cogna")){formDiaCogna(hoje());return}
+  if(st.tab==="podio"){formCorrida();return}
   if(st.tab==="fin"&&st.finSeg==="cartoes"){formCartao();return}
   openSheet(`<h2>O que você quer lançar?</h2><div class="list" style="margin-top:14px">
     <button class="item" data-act="m" data-m="gasto"><div class="grow"><div class="t">Gasto</div><div class="s">Compra, à vista ou parcelada</div></div></button>
@@ -1767,9 +1827,11 @@ document.addEventListener("click",e=>{
     novoLivro:()=>formLivro(),metaLivros:()=>formMetaLivros(),editLivro:()=>{const b=S.livros.find(y=>y.id===id);if(b)formLivro(b)},
     ponto:()=>baterPonto(),diaCogna:()=>formDiaCogna(D.d),cfgCogna:()=>formCfgCogna(),
     meuSeg:()=>{st.meuSeg=D.k;lsSet("nd_meuSeg",D.k);render()},
-    goMeu:()=>{st.tab="meu";st.sub=null;st.meuSeg=D.k||"livros";render();top0()},
+    goMeu:()=>{st.tab=D.k==="cogna"?"cogna":"livros";st.sub=null;render();top0()},
+    goPodio:()=>{st.tab="podio";st.sub=null;render();top0()},
+    semP:()=>{st.semPodio=addDays(st.semPodio||segunda(hoje()),7*+D.d);render()},
     goCasa:()=>{st.tab="familia";st.sub=null;st.casaSeg="compras";render();top0()},
-    novaCorrida:()=>formLanc(null,{tipo:"receita",cat:"Corridas",pagoPor:"renan",desc:"Corridas do dia",carroId:(S.carros.find(c=>c.ativo!==false&&c.uso==="corridas")||{}).id||null}),
+    novaCorrida:()=>formCorrida(),
     metaCorr:()=>formMetaCorridas(),limites:()=>formLimites(),
     backupJa:()=>baixarBackup(),
     olho:()=>{lsSet("nd_ocultar",!(lsGet("nd_ocultar",false)===true));render()},
