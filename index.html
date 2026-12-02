@@ -244,28 +244,27 @@ body[data-perfil="renan"]:not([data-area="familia"]) .fab{border-radius:14px;tra
 .swipe>.item{position:relative;touch-action:pan-y;transition:transform .2s ease}
 .swipe>.item.drag{transition:none}
 .carsum{display:grid;gap:8px}
-.trilha{position:relative;overflow:hidden;background:linear-gradient(170deg,var(--surface2),var(--surface))}
-.tsvg{display:block;width:100%;height:auto;margin-top:6px;overflow:visible}
-.troad{fill:none;stroke:var(--bg);stroke-width:22;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
-.troad2{fill:none;stroke:var(--line);stroke-width:24;stroke-linecap:round;stroke-linejoin:round;opacity:.35}
-.tline{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:6 7;opacity:.55}
-.tdot{stroke:var(--bg);stroke-width:2.5}
-.tini{fill:#fff;font-size:12px;font-weight:700;text-anchor:middle;pointer-events:none}
-.tmes{fill:var(--muted);font-size:9px;font-weight:700;letter-spacing:.06em;text-anchor:middle;text-transform:uppercase}
-.tfut{fill:var(--line)}
-.tnow{fill:var(--accent);stroke:var(--bg);stroke-width:2.5}
-.tbook{fill:var(--on-accent)}
-.tpulse{fill:var(--accent);opacity:.25;transform-box:fill-box;transform-origin:center;animation:tp 1.8s ease-in-out infinite}
-@keyframes tp{0%,100%{transform:scale(.8);opacity:.35}50%{transform:scale(1.25);opacity:.08}}
-.tcast{fill:var(--muted);opacity:.55}
-.tcastle.ok .tcast{opacity:1}
-.tcastle.ok .tcast{fill:var(--accent)}
-.tflag{fill:var(--accent);stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round}
-.tglow{fill:var(--accent);opacity:.06}
-.tcastle.ok .tglow{opacity:.16}
-.tstart{fill:var(--muted);font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.tstop{cursor:pointer}
-@media (prefers-reduced-motion:reduce){.tpulse{animation:none}}
+.trilha{position:relative;overflow:hidden;min-height:150px;background:linear-gradient(160deg,var(--surface2),var(--surface));cursor:pointer}
+.tsvg{position:absolute;right:0;top:0;height:100%;width:58%;pointer-events:none}
+.troad{fill:none;stroke:var(--bg);stroke-width:30;stroke-linecap:round;opacity:.9}
+.tline{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:7 8;opacity:.5}
+.tlit{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;opacity:.9}
+.tcast{fill:var(--muted);opacity:.6}
+.tcastle.ok .tcast{fill:var(--accent);opacity:1}
+.tdot2{position:absolute;right:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 30%,transparent);display:none}
+.tinfo{position:relative;max-width:55%}
+.tbig{font-family:var(--display);font-size:2.4em;font-weight:700;line-height:1.05;margin-top:4px}
+.tbig span{font-size:.5em;color:var(--muted);font-weight:600}
+.book{position:relative;overflow:hidden;grid-template-columns:48px minmax(0,1fr) auto!important}
+.roadbg{position:absolute;right:0;top:0;height:100%;width:60%;pointer-events:none;opacity:.4}
+.rb1{fill:none;stroke:var(--bg);stroke-width:22;stroke-linecap:round}
+.rb1.thin{stroke-width:10;opacity:.6}
+.rb2{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:6 7}
+.cover{position:relative;width:48px;height:70px;border-radius:3px 7px 7px 3px;overflow:hidden;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 85%,#fff 15%),var(--c) 55%,color-mix(in srgb,var(--c) 70%,#000 30%));background-size:cover;background-position:center;box-shadow:inset 5px 0 0 rgba(0,0,0,.28),inset 6px 0 0 rgba(255,255,255,.08),0 3px 8px rgba(0,0,0,.35);display:flex;flex-direction:column;justify-content:space-between;padding:7px 4px 5px 9px;text-align:left}
+.cover::after{content:"";position:absolute;left:9px;right:4px;top:50%;height:1px;background:rgba(255,240,220,.35)}
+.cover .ct{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:9px;line-height:1.1;color:#fff4e3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.cover .ca{font-size:6.5px;line-height:1.1;color:rgba(255,244,227,.75);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cover.img .ct,.cover.img .ca,.cover.img::after{display:none}
 
 .form{display:grid;gap:12px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
 .field{display:grid;gap:5px;min-width:0}
@@ -300,7 +299,7 @@ body[data-area="familia"] .check{width:38px;height:38px}
 .cols span{font-size:.66em;color:var(--muted)}
 .cols b{font-size:.7em}
 .book{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.spine{width:44px;height:58px;border-radius:4px 8px 8px 4px;display:grid;place-items:center;font-family:var(--label);font-weight:700;font-size:.9em;color:#fff3df;box-shadow:inset 4px 0 0 rgba(0,0,0,.25)}
+.spine{display:none;width:44px;height:58px;border-radius:4px 8px 8px 4px;display:grid;place-items:center;font-family:var(--label);font-weight:700;font-size:.9em;color:#fff3df;box-shadow:inset 4px 0 0 rgba(0,0,0,.25)}
 .quoteline{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:1.05em;color:var(--fg);opacity:.9;margin-top:4px}
 /* listas */
 .addrow{display:grid;grid-template-columns:minmax(0,1fr) 72px auto;gap:8px}
@@ -1018,38 +1017,21 @@ function metaLivros(ano){
   const n=y=>S.livros.filter(b=>b.status!=="lendo"&&b.status!=="quero"&&String(b.mes||"").startsWith(String(y))).length;
   return Math.max(12,Math.ceil(Math.max(n(ano),n(+ano-1))/10)*10);
 }
+const ROAD_D="M 250 140 C 236 104 300 92 292 62 C 286 38 238 40 244 14";
+const roadBg=(cls)=>`<svg class="roadbg ${cls||""}" viewBox="0 0 320 140" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M 210 150 C 190 100 290 96 280 58 C 272 28 222 24 232 -10" class="rb1"/><path d="M 300 150 C 286 110 330 80 320 40" class="rb1 thin"/><path d="M 210 150 C 190 100 290 96 280 58 C 272 28 222 24 232 -10" class="rb2"/></svg>`;
 function trilhaCastelo(ano,lidos,lendo){
-  const meta=metaLivros(ano),ord=lidos.slice().sort((a,b)=>String(a.mes).localeCompare(String(b.mes))||String(a.titulo).localeCompare(String(b.titulo),"pt-BR"));
-  const atual=String(ano)===String(today().getFullYear())?lendo:[];
-  const N=Math.ceil(Math.max(meta,ord.length+atual.length)/5)*5,rows=N/5,RH=62,W=340,top=118,H=top+rows*RH+20,X=[44,107,170,233,296];
-  const pt=i=>{const r=Math.floor(i/5),c=i%5,x=r%2?X[4-c]:X[c];return [x,H-40-r*RH]};
-  let d="";const P=[];for(let i=0;i<N;i++)P.push(pt(i));
-  d=`M ${P[0][0]-30} ${P[0][1]+18} Q ${P[0][0]-12} ${P[0][1]} ${P[0][0]} ${P[0][1]}`;
-  for(let i=1;i<N;i++){const [x0,y0]=P[i-1],[x1,y1]=P[i];
-    if(y1===y0){const mx=(x0+x1)/2,w=(i%2?-7:7);d+=` Q ${mx} ${y0+w} ${x1} ${y1}`}
-    else{const side=x0>W/2?W+2:-2;d+=` C ${side} ${y0} ${side} ${y1} ${x1} ${y1}`}}
-  const [lx,ly]=P[N-1];d+=` C ${lx} ${ly-40} ${W/2} ${top+30} ${W/2} ${top-6}`;
-  const feitos=ord.length,ok=feitos>=meta;
-  const stops=P.map(([x,y],i)=>{
-    if(i<feitos){const b=ord[i],cor=GEN_COR[b.genero]||"#6e3b1b",ini=esc(String(b.titulo||"?").trim().charAt(0).toUpperCase());
-      const mesNovo=i===0||String(ord[i-1].mes).slice(5,7)!==String(b.mes).slice(5,7);
-      return `<g class="tstop" data-act="editLivro" data-id="${esc(b.id)}" role="button" aria-label="${esc(b.titulo)}">${mesNovo?`<text x="${x}" y="${y-19}" class="tmes">${MESC[(+String(b.mes).slice(5,7)||1)-1]}</text>`:""}<circle cx="${x}" cy="${y}" r="14" fill="${cor}" class="tdot"/><text x="${x}" y="${y+5}" class="tini">${ini}</text></g>`}
-    const j=i-feitos;if(j<atual.length){const b=atual[j];
-      return `<g class="tstop" data-act="editLivro" data-id="${esc(b.id)}" role="button" aria-label="Lendo ${esc(b.titulo)}"><circle cx="${x}" cy="${y}" r="20" class="tpulse"/><circle cx="${x}" cy="${y}" r="14" class="tnow"/><path d="M${x-7} ${y-5}h6a2 2 0 0 1 1 1v9a2 2 0 0 0-1-1h-6zM${x+7} ${y-5}h-6a2 2 0 0 0-1 1v9a2 2 0 0 1 1-1h6z" class="tbook"/></g>`}
-    return i<meta?`<circle cx="${x}" cy="${y}" r="5" class="tfut"/>`:`<circle cx="${x}" cy="${y}" r="3" class="tfut" opacity=".4"/>`}).join("");
-  const cx=W/2,cyb=top-4;
-  const castle=`<g data-act="metaLivros" role="button" aria-label="Meta do ano: ${meta} livros" class="tcastle ${ok?"ok":""}" style="transform:scale(1.25);transform-origin:${cx}px ${cyb}px"><circle cx="${cx}" cy="${cyb-40}" r="58" class="tglow"/>
-   <path d="M${cx-46} ${cyb} v-38 h8 v-8 h7 v8 h7 v-8 h7 v8 h8 v-22 l-6 0 l12 -26 l12 26 l-6 0 v22 h8 v-8 h7 v8 h7 v-8 h7 v8 h8 v38 z M${cx-7} ${cyb} v-14 a7 7 0 0 1 14 0 v14 z" fill-rule="evenodd" class="tcast"/>
-   <path d="M${cx} ${cyb-86} v-14 l12 5 l-12 5" class="tflag"/></g>`;
-  const falta=Math.max(0,meta-feitos);
-  return `<section class="blk"><div class="trilha card">
-   <div class="row between" style="align-items:flex-start;gap:10px"><div><h3>Caminho para o castelo</h3><p class="sub" style="font-size:.86em;margin-top:2px">${ok?`Você chegou ao castelo! ${feitos} livros em ${ano}.`:`${feitos} de ${meta} livros · faltam ${falta} até o castelo`}</p></div><button class="link" data-act="metaLivros">Meta</button></div>
-   <svg viewBox="0 0 ${W} ${H}" class="tsvg" role="img" aria-label="Trilha de leitura de ${ano}">
-    <path d="${d}" class="troad"/><path d="${d}" class="troad2"/><path d="${d}" class="tline"/>
-    ${castle}${stops}
-    <text x="${P[0][0]-26}" y="${P[0][1]+38}" class="tstart">início</text>
+  const meta=metaLivros(ano),feitos=lidos.length,ok=feitos>=meta,pct=Math.min(100,feitos/meta*100),falta=Math.max(0,meta-feitos);
+  const atual=String(ano)===String(today().getFullYear())?lendo.length:0;
+  return `<section class="blk"><div class="trilha card" data-act="metaLivros" role="button" aria-label="Meta do ano: ${meta} livros">
+   <svg class="tsvg" viewBox="150 0 170 140" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+     <path d="${ROAD_D}" class="troad"/><path d="${ROAD_D}" class="tline"/>
+     <path d="${ROAD_D}" pathLength="100" class="tlit" style="stroke-dasharray:${pct} 100"/>
+     <g class="tcastle ${ok?"ok":""}" transform="translate(244 16) scale(.62)"><path d="M-30 0 v-26 h6 v-6 h5 v6 h5 v-6 h5 v6 h6 v-16 l-4 0 l7 -16 l7 16 l-4 0 v16 h6 v-6 h5 v6 h5 v-6 h5 v6 h6 v26 z M-5 0 v-9 a5 5 0 0 1 10 0 v9 z" fill-rule="evenodd" class="tcast" transform="translate(0 26)"/></g>
    </svg>
-   <p class="hint" style="margin-top:4px">Cada livro lido é uma parada na estrada${atual.length?", o livro com brilho é o que você está lendo":""}. Toque numa parada para abrir o livro e no castelo para mudar a meta.</p></div></section>`;
+   <span class="tdot2" style="offset-path:path('${ROAD_D}');offset-distance:${pct}%"></span>
+   <div class="tinfo"><div class="eyebrow" style="font-size:.7em">Caminho para o castelo</div><div class="tbig num">${feitos}<span> / ${meta}</span></div>
+   <p class="sub" style="font-size:.84em">${ok?"Você chegou ao castelo! 🏰":`faltam ${falta} livros`}${atual?` · lendo ${atual}`:""}</p>
+   <div class="bar" style="margin-top:8px;max-width:150px"><i style="width:${pct}%"></i></div></div></div></section>`;
 }
 function formMetaLivros(){
   const ano=st.anoLivros,c=S.config.find(x=>x.id==="estante")||{id:"estante",metas:{}};
@@ -1082,9 +1064,25 @@ function vEstante(){
   <button class="btn block" data-act="novoLivro" style="margin-top:12px">Adicionar livro</button></section>`;
   return h;
 }
+const CAPAS=(()=>{try{return JSON.parse(localStorage.getItem("nd_capas")||"{}")}catch(e){return {}}})();
+const capaKey=b=>normNome(b.titulo)+"|"+normNome(b.autor);
+let capaFila=[],capaAtivas=0;
+function buscarCapa(b){const k=capaKey(b);if(k in CAPAS||capaFila.some(x=>x.k===k))return;capaFila.push({k,t:b.titulo,a:b.autor});capaRodar()}
+function capaRodar(){
+  while(capaAtivas<2&&capaFila.length){const it=capaFila.shift();capaAtivas++;
+    fetch("https://openlibrary.org/search.json?limit=1&fields=cover_i&title="+encodeURIComponent(it.t)+(it.a?"&author="+encodeURIComponent(it.a):""))
+    .then(r=>r.json()).then(j=>{const c=j&&j.docs&&j.docs[0]&&j.docs[0].cover_i;CAPAS[it.k]=c?"https://covers.openlibrary.org/b/id/"+c+"-M.jpg":"";
+      try{localStorage.setItem("nd_capas",JSON.stringify(CAPAS))}catch(e){}
+      if(c)document.querySelectorAll(`[data-capa="${CSS.escape(it.k)}"]`).forEach(el=>{el.style.backgroundImage=`url("${CAPAS[it.k]}")`;el.classList.add("img")})})
+    .catch(()=>{}).finally(()=>{capaAtivas--;capaRodar()})}
+}
+function capaHtml(b){
+  const cor=GEN_COR[b.genero]||"#6e3b1b",k=capaKey(b),url=b.capa||CAPAS[k];
+  if(!b.capa&&!(k in CAPAS))setTimeout(()=>buscarCapa(b),0);
+  return `<div class="cover ${url?"img":""}" data-capa="${esc(k)}" style="--c:${cor};${url?`background-image:url('${esc(url)}')`:""}"><span class="ct">${esc(b.titulo||"")}</span><span class="ca">${esc(b.autor||"")}</span></div>`;
+}
 function bookRow(b){
-  const ini=String(b.titulo||"?").trim().charAt(0).toUpperCase(),cor=GEN_COR[b.genero]||"#6e3b1b";
-  return `<button class="book" data-act="editLivro" data-id="${esc(b.id)}"><div class="spine" style="background:${cor}">${esc(ini)}</div><div style="min-width:0"><div class="t" style="font-weight:700">${esc(b.titulo)}</div><div class="s" style="font-size:.84em;color:var(--muted)">${esc([b.autor,b.genero,b.formato].filter(Boolean).join(" · "))}</div>${b.quotes?`<div class="quoteline">“${esc(String(b.quotes).split("\n")[0])}”</div>`:""}</div><div>${b.nota?starsHtml(+b.nota):'<span class="pill">'+(b.status==="quero"?"quero ler":b.status==="lendo"?"lendo":"sem nota")+'</span>'}</div></button>`;
+  return `<button class="book" data-act="editLivro" data-id="${esc(b.id)}">${roadBg()}${capaHtml(b)}<div style="min-width:0;position:relative"><div class="t" style="font-weight:700">${esc(b.titulo)}</div><div class="s" style="font-size:.84em;color:var(--muted)">${esc([b.autor,b.genero,b.formato].filter(Boolean).join(" · "))}</div>${b.quotes?`<div class="quoteline">“${esc(String(b.quotes).split("\n")[0])}”</div>`:""}</div><div style="position:relative">${b.nota?starsHtml(+b.nota):'<span class="pill">'+(b.status==="quero"?"quero ler":b.status==="lendo"?"lendo":"sem nota")+'</span>'}</div></button>`;
 }
 function formLivro(b){
   const novo=!b;b=b||{titulo:"",autor:"",mes:ym(today()),nota:0,genero:"Romance",formato:"Kindle",quotes:"",status:"lido"};
@@ -1097,6 +1095,7 @@ function formLivro(b){
   <div class="field" data-lido><span>Nota (toque duas vezes para meia)</span><div class="rate" id="bRate"></div></div>
   <div class="grid2"><label class="field" data-lido><span>Mês em que terminei</span><input id="bM" type="month" value="${esc(b.mes||"")}"></label>
   <label class="field"><span>Formato</span><select id="bF">${["Kindle","Audible","Físico","YouTube","Outro"].map(x=>`<option ${String(b.formato).toLowerCase()===x.toLowerCase()?"selected":""}>${x}</option>`).join("")}</select></label></div>
+  <label class="field"><span>Link da capa (opcional, se a automática não achar)</span><input id="bCapa" inputmode="url" value="${esc(b.capa||"")}" placeholder="https://..."></label>
   <label class="field"><span>Gênero</span><select id="bG">${gens.map(x=>`<option ${x===b.genero?"selected":""}>${esc(x)}</option>`).join("")}</select></label>
   <label class="field"><span>Quotes favoritos (opcional, um por linha)</span><textarea id="bQ" rows="3">${esc(b.quotes||"")}</textarea></label>${saveBtns(novo)}</form>`,root=>{
     bindChips(root);
@@ -1108,7 +1107,7 @@ function formLivro(b){
     const vis=()=>root.querySelectorAll("[data-lido]").forEach(x=>x.hidden=chipVal(root,"bS")!=="lido");
     root.querySelector("#f").addEventListener("click",()=>setTimeout(vis));vis();
     root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();const s=chipVal(root,"bS");
-      save("livros",Object.assign({},b,{titulo:val(root,"#bT").trim(),autor:val(root,"#bA").trim(),status:s,nota:s==="lido"?nota||null:null,mes:s==="lido"?val(root,"#bM"):"",formato:val(root,"#bF"),genero:val(root,"#bG"),quotes:val(root,"#bQ").trim(),exemplo:false}));closeSheet();toast("Livro na estante")});
+      save("livros",Object.assign({},b,{capa:val(root,"#bCapa").trim()||null,titulo:val(root,"#bT").trim(),autor:val(root,"#bA").trim(),status:s,nota:s==="lido"?nota||null:null,mes:s==="lido"?val(root,"#bM"):"",formato:val(root,"#bF"),genero:val(root,"#bG"),quotes:val(root,"#bQ").trim(),exemplo:false}));closeSheet();toast("Livro na estante")});
     wireDelete(root,()=>{remove("livros",b.id);toast("Removido")});
   });
 }
