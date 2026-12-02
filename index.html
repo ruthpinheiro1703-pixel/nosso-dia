@@ -90,6 +90,11 @@ header.top{position:sticky;top:0;padding-top:env(safe-area-inset-top,0px);z-inde
 body[data-perfil="renan"]:not([data-area="familia"]) .checker{display:block}
 
 .hello{padding-block:12px 4px}
+#app{position:relative}
+.hello+.olho{position:absolute;right:max(16px,env(safe-area-inset-right,0px));margin-top:-50px}
+.back+.hello+.olho{margin-top:-54px}
+.olho svg{width:20px;height:20px}
+.olho[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .eyebrow{font-family:var(--label);font-size:.74em;letter-spacing:.16em;text-transform:uppercase;color:var(--accent2);font-weight:700}
 body[data-area="familia"] .eyebrow{letter-spacing:.08em}
 h1,h2,h3{font-family:var(--display);font-weight:var(--display-weight);font-style:var(--display-style);margin:0;text-wrap:balance;line-height:1.1}
@@ -369,7 +374,8 @@ body[data-area="familia"] .check{width:38px;height:38px}
 /* ================= utilidades ================= */
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const brl=n=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Math.round((+n||0)*100)/100);
+let PRIV=false;
+const brl=n=>PRIV?"R$ •••":new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Math.round((+n||0)*100)/100);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pad=n=>String(n).padStart(2,"0");
 const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
@@ -722,7 +728,7 @@ function vEstagio(){
 function vFin(){
   const segs=[["geral","Visão geral"],["caixinhas","Caixinhas"],["cartoes","Cartões e parcelas"],["carros","Carros"],["lanc","Lançamentos"]];
   if(st.finSeg==="parcelas")st.finSeg="cartoes";
-  let h=`<div class="hello"><div class="eyebrow">${me()==="renan"?"Box financeiro":"Livro-caixa"}</div><h1>Finanças</h1></div>
+  let h=`<div class="hello"><div class="eyebrow">${me()==="renan"?"Box financeiro":"Livro-caixa"}</div><h1>Finanças</h1></div>${olhoBtn()}
   <div class="seg" role="group" aria-label="Partes das finanças">${segs.map(([k,t])=>`<button data-act="seg" data-seg="${k}" aria-pressed="${st.finSeg===k}">${t}</button>`).join("")}</div>`;
   const casal=l=>doCasal(l);
   if(st.finSeg==="geral"){
@@ -791,6 +797,7 @@ function carrosMes(m){
   const ganhos=soma(movMes(m,l=>!!l.carroId&&l.tipo==="receita"));
   return {cs,mv,avulsos,tot:tf+ta,pago:pf+ta,falta:tf-pf,fixas:tf,ta,ganhos};
 }
+function olhoBtn(){const on=lsGet("nd_ocultar",false)===true;return `<button class="iconbtn olho" data-act="olho" aria-pressed="${on}" aria-label="${on?"Mostrar valores":"Esconder valores"}">${on?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'}</button>`}
 function vBoxCarros(){
   const m=st.mes,r=carrosMes(m);
   const grupos=S.carros.filter(c=>c.ativo!==false||r.cs.some(x=>x.c.carroId===c.id)||r.avulsos.some(x=>x.lanc.carroId===c.id)).map(c=>{
@@ -798,7 +805,7 @@ function vBoxCarros(){
     const tf=cs.reduce((s,x)=>s+(+x.c.valor||0),0),pf=cs.filter(x=>x.pago).reduce((s,x)=>s+(+x.c.valor||0),0),ta=soma(av);
     return {c,tot:tf+ta,pago:pf+ta,falta:tf-pf,n:cs.length+av.length}});
   const semCarro=r.cs.filter(x=>!x.c.carroId||!S.carros.some(c=>c.id===x.c.carroId));
-  return `<button class="back" data-act="back">${I.prev} Caixinhas</button><div class="hello"><div class="eyebrow">Caixinha</div><h1>Carros</h1></div>
+  return `<button class="back" data-act="back">${I.prev} Caixinhas</button><div class="hello"><div class="eyebrow">Caixinha</div><h1>Carros</h1></div>${olhoBtn()}
   <section class="blk">${monthNav("mes")}<div class="kpis">${kpi("Total do mês",brl(r.tot),S.carros.filter(c=>c.ativo!==false).length+" carro(s)")}${kpi("Já pago",brl(r.pago),"","pos")}${kpi("Falta pagar",brl(r.falta),"",r.falta>0?"neg":"")}${kpi("Contas fixas",brl(r.fixas),"avulsos "+brl(r.ta))}</div></section>
   <section class="blk"><h2>Por carro</h2>${grupos.length?`<div class="carsum">${grupos.map(g=>`<button class="item" data-act="openCarro" data-id="${esc(g.c.id)}" style="display:block">
     <div class="row between"><div style="min-width:0"><div class="t">${esc(g.c.nome)}</div><div class="s">${esc(situacaoTxt(g.c))}</div></div><div style="text-align:right"><div class="v num">${brl(g.tot)}</div><div class="s">${g.falta>0?`<span class="neg">falta ${brl(g.falta)}</span>`:"tudo pago"}</div></div></div>
@@ -814,7 +821,7 @@ function vBox(k){
   if(k==="carros")return vBoxCarros();
   const m=st.mes,cs=contasDoMes(m,c=>!c.pessoa&&(c.caixinha||"outros")===k);
   const tot=cs.reduce((s,x)=>s+(+x.c.valor||0),0),pg=cs.filter(x=>x.pago).reduce((s,x)=>s+(+x.c.valor||0),0);
-  return `<button class="back" data-act="back">${I.prev} Caixinhas</button><div class="hello"><div class="eyebrow">Caixinha</div><h1>${esc(CAIXAS[k]||"Outros")}</h1></div>
+  return `<button class="back" data-act="back">${I.prev} Caixinhas</button><div class="hello"><div class="eyebrow">Caixinha</div><h1>${esc(CAIXAS[k]||"Outros")}</h1></div>${olhoBtn()}
   <section class="blk">${monthNav("mes")}<div class="kpis">${kpi("Total do mês",brl(tot))}${kpi("Já pago",brl(pg),"","pos")}${kpi("Falta pagar",brl(tot-pg),"",tot-pg>0?"neg":"")}${kpi("Contas",String(cs.length))}</div>
   ${cs.length?`<div class="list">${cs.map(x=>contaRow(x)).join("")}</div>`:'<div class="empty">Nenhuma conta nesta caixinha.</div>'}
   <button class="btn ghost block" data-act="novaConta" data-caixa="${k}">Nova conta em ${esc(CAIXAS[k]||"Outros")}</button>
@@ -830,7 +837,7 @@ function vCarro(id){
   const fixas=S.contas.filter(x=>x.carroId===c.id);
   const comb=mv.filter(x=>x.lanc.cat==="Combustível"&&x.lanc.km).map(x=>x.lanc);
   return `<button class="back" data-act="back">${I.prev} Carros</button>
-  <div class="hello"><div class="eyebrow">${esc(situacaoTxt(c))}</div><h1>${esc(c.nome)}</h1><p class="sub">${esc([c.modelo,c.placa].filter(Boolean).join(" · "))}</p></div>
+  <div class="hello"><div class="eyebrow">${esc(situacaoTxt(c))}</div><h1>${esc(c.nome)}</h1><p class="sub">${esc([c.modelo,c.placa].filter(Boolean).join(" · "))}</p></div>${olhoBtn()}
   <section class="blk">${monthNav("mes")}
   <div class="kpis">${kpi("Gastos no mês",brl(g),"","neg")}${kpi("Ganhos no mês",brl(r),"","pos")}${kpi("Resultado do mês",brl(r-g),"",r-g>=0?"pos":"neg")}${kpi("Últimos 12 meses",brl(r12-g12),"gastos "+brl(g12))}</div>
   <div class="btns"><button class="btn sm" data-act="lancCarro" data-id="${esc(c.id)}" data-t="despesa">Lançar despesa</button><button class="btn ghost sm" data-act="lancCarro" data-id="${esc(c.id)}" data-t="receita">Lançar ganho</button><button class="btn ghost sm" data-act="editCarro" data-id="${esc(c.id)}">Editar carro</button></div></section>
@@ -1194,6 +1201,7 @@ function formCfgCogna(){
 /* ================= render ================= */
 function render(){
   pendingRender=false;
+  PRIV=lsGet("nd_ocultar",false)===true&&(st.tab==="fin"||!!(st.sub&&["carro","box"].includes(st.sub.k)));
   document.body.dataset.perfil=st.perfil;
   const fam=st.tab==="familia"&&(st.casaSeg==="familia"||(st.sub&&st.sub.k==="pessoa"));document.body.dataset.area=fam?"familia":"";
   document.querySelectorAll(".perfis button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.p===st.perfil));const f=fotoDe(b.dataset.p),nm=b.dataset.p==="ruth"?"Ruth":"Rê";b.innerHTML=(f?`<img class="mini" src="${f}" alt="">`:"")+nm});
@@ -1570,6 +1578,7 @@ document.addEventListener("click",e=>{
     icone:()=>{lsSet("nd_icone",D.v);render()},
     novoLivro:()=>formLivro(),metaLivros:()=>formMetaLivros(),editLivro:()=>{const b=S.livros.find(y=>y.id===id);if(b)formLivro(b)},
     ponto:()=>baterPonto(),diaCogna:()=>formDiaCogna(D.d),cfgCogna:()=>formCfgCogna(),
+    olho:()=>{lsSet("nd_ocultar",!(lsGet("nd_ocultar",false)===true));render()},
     close:()=>closeSheet()
   }[act];
   if(go)go();
