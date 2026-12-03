@@ -1417,7 +1417,7 @@ function formLivro(b){
 }
 
 /* ================= COGNA: horas trabalhadas ================= */
-function cfgCogna(){return Object.assign({jornada:"08:48",valorHora:"",adicional:50,sabadoUtil:true},S.config.find(x=>x.id==="cogna")||{})}
+function cfgCogna(){const c=Object.assign({jornada:"08:48",valorHora:"",adicional:50,sabadoUtil:true,salario:"",mensal:220,banco:0,bancoData:"",fechamento:30},S.config.find(x=>x.id==="cogna")||{});if(!num(c.valorHora)&&num(c.salario))c.valorHora=r2(num(c.salario)/(+c.mensal||220));return c}
 const minDe=s=>{if(!s)return 0;const [h,m]=String(s).split(":").map(Number);return (h||0)*60+(m||0)};
 const hm=min=>{const sg=min<0?"-":"",t=Math.abs(Math.round(min));return sg+Math.floor(t/60)+"h"+pad(t%60)};
 function trabalhado(r){if(!r||r.tipo&&r.tipo!=="normal")return 0;let t=0;if(r.entrada&&r.saida){t=minDe(r.saida)-minDe(r.entrada);if(t<0)t+=1440;if(r.saiAlmoco&&r.voltaAlmoco)t-=Math.max(0,minDe(r.voltaAlmoco)-minDe(r.saiAlmoco))}return Math.max(0,t)}
@@ -1436,6 +1436,33 @@ function resumoCogna(m){
   return {cfg,J,trab,he,deb,uteis,desc,dias,rows,vh,vHE,dsrH,vDSR};
 }
 
+
+function periodoPonto(cfg,ref){
+  const f=Math.min(31,Math.max(1,+cfg.fechamento||30)),d=parse(ref||hoje()),y=d.getFullYear(),m=d.getMonth();
+  const fimDe=(yy,mm)=>{const last=new Date(yy,mm+1,0).getDate();return new Date(yy,mm,Math.min(f,last))};
+  let fim=fimDe(y,m);if(d>fim)fim=fimDe(y,m+1);
+  const fimAnt=fimDe(fim.getFullYear(),fim.getMonth()-1),ini=new Date(fimAnt);ini.setDate(ini.getDate()+1);
+  return {ini:iso(ini),fim:iso(fim)};
+}
+function emFerias(ds){const f=feriasCfg();if(!f.saida||!f.volta)return false;return ds>f.saida.slice(0,10)&&ds<f.volta}
+function painel220(){
+  const cfg=cfgCogna(),J=minDe(cfg.jornada)||528,P=periodoPonto(cfg),h0=hoje();
+  let esperado=0,feito=0,uteisRest=0,uteis=0,saldoPer=0;
+  for(let d=P.ini;d<=P.fim;d=addDays(d,1)){const dow=parse(d).getDay(),r=S.cogna.find(x=>x.id===d),fer=(r&&r.tipo==="feriado")||emFerias(d),util=dow>0&&dow<6&&!fer;
+    if(util){uteis++;esperado+=J;if(d>h0||(d===h0&&!(r&&r.saida)))uteisRest++}
+    const t=trabalhado(r);feito+=t;if(r&&(t||r.tipo==="falta"))saldoPer+=t-(util?J:0)}
+  const falta=Math.max(0,esperado-feito),porDia=uteisRest?falta/uteisRest:0;
+  let banco=(+cfg.banco||0)*60;S.cogna.forEach(r=>{if(r.id>(cfg.bancoData||"")&&r.id<=h0){const dow=parse(r.id).getDay(),util=dow>0&&dow<6&&r.tipo!=="feriado"&&!emFerias(r.id),t=trabalhado(r);if(t||r.tipo==="falta")banco+=t-(util?J:0)}});
+  const vh=num(cfg.valorHora),pct=esperado?Math.min(100,feito/esperado*100):0,fmtD=d=>parse(d).getDate()+"/"+pad(parse(d).getMonth()+1);
+  return `<section class="blk"><div class="card"><div class="row between"><h3>Minhas ${esc(cfg.mensal||220)} horas</h3><span class="s" style="font-size:.76em;color:var(--muted)">ponto de ${fmtD(P.ini)} a ${fmtD(P.fim)}</span></div>
+  <div class="row" style="gap:14px;margin-top:10px;align-items:center"><div class="ring" style="--p:${pct.toFixed(1)}"><div><b class="num">${hm(feito)}</b><span>de ${hm(esperado)}</span></div></div>
+  <div class="grow" style="min-width:0;font-size:.88em"><div><b>${falta?"Faltam "+hm(falta):"Período fechado"}</b>${falta&&uteisRest?` em ${uteisRest} dia${uteisRest>1?"s":""} úteis`:""}</div>
+  <div class="sub">${uteisRest?`Média pra fechar: ${hm(porDia)} por dia`:""}${saldoPer?` · saldo no período ${saldoPer>0?"+":""}${hm(saldoPer)}`:""}</div>
+  <div class="sub">${uteis} dias úteis no período${emFerias(P.fim)||emFerias(P.ini)?" (férias descontadas)":""}</div></div></div>
+  <div class="kpis" style="margin-top:10px">${kpi("Banco de horas",(banco>=0?"+":"")+hm(banco),vh?"vale "+brl(banco/60*vh):"",banco>=0?"pos":"neg",'data-act="cfgCogna"')}${kpi("Valor da hora",vh?brl(vh):"—",vh?"salário "+brl(num(cfg.salario))+" ÷ "+(cfg.mensal||220)+"h":"toque em Ajustes")}
+  ${kpi("Hora extra vale",vh?brl(vh*(1+(+cfg.adicional||50)/100)):"—",(+cfg.adicional||50)+"% a mais, se for paga")}${kpi("Contrato",(cfg.mensal||220)+"h/mês","seg a sex · "+esc(cfg.jornada.replace(":","h"))+" por dia + 1h almoço")}</div>
+  ${!num(cfg.salario)&&!S.config.some(x=>x.id==="cogna"&&x.banco!==undefined)?`<button class="btn block" data-act="cfgCogna" style="margin-top:10px">Colocar salário e banco de horas</button>`:""}<p class="hint" style="margin-top:6px">O banco começa com ${esc(cfg.banco)}h em ${fmtD(cfg.bancoData||h0)} e soma ou tira a diferença de cada dia registrado. Dias sem registro não mexem no banco.</p></div></section>`;
+}
 const feriasCfg=()=>Object.assign({saida:"2026-12-18T18:00",volta:"2027-01-04"},S.config.find(x=>x.id==="ferias")||{});
 function feriasCard(){
   const f=feriasCfg();if(!f.saida||!f.volta)return "";
@@ -1462,7 +1489,7 @@ function formFerias(){
 }
 function vCogna(){
   const m=st.mes,R=resumoCogna(m),hj=S.cogna.find(x=>x.id===hoje());
-  let h=`<div class="hello"><div class="eyebrow">Trabalho</div><h1>Cogna</h1><p class="sub">Jornada de ${esc(R.cfg.jornada.replace(":","h"))} por dia · hora extra ${esc(R.cfg.adicional)}%</p></div>${feriasCard()}
+  let h=`<div class="hello"><div class="eyebrow">Trabalho</div><h1>Cogna</h1><p class="sub">Jornada de ${esc(R.cfg.jornada.replace(":","h"))} por dia · hora extra ${esc(R.cfg.adicional)}%</p></div>${olhoBtn()}${feriasCard()}${painel220()}
   <section class="blk"><div class="card row between" style="gap:12px"><div><b>Hoje</b><div class="sub" style="font-size:.86em">${hj&&hj.entrada?`${esc(hj.entrada)}${hj.saida?" até "+esc(hj.saida):" · ainda trabalhando"}${hj.saida?" · "+hm(trabalhado(hj)):""}`:"Sem registro"}</div></div><button class="btn sm" data-act="ponto">${!hj||!hj.entrada?"Bater entrada":!hj.saiAlmoco?"Saí para almoço":!hj.voltaAlmoco?"Voltei do almoço":!hj.saida?"Bater saída":"Editar"}</button></div></section>
   <section class="blk">${monthNav("mes")}
   <div class="kpis">${kpi("Horas trabalhadas",hm(R.trab),R.dias+" dias registrados")}${kpi("Hora extra",hm(R.he),R.vh?brl(R.vHE):"","pos")}${kpi("DSR sobre extras",hm(R.dsrH),R.vh?brl(R.vDSR):R.desc+" descansos ÷ "+R.uteis+" dias úteis","pos")}${kpi("Horas a menos",hm(R.deb),"atrasos e faltas",R.deb?"neg":"")}
@@ -1499,18 +1526,20 @@ function formCfgCogna(){
   const c=cfgCogna();
   openSheet(`<h2>Jornada e valores</h2><form class="form" id="f">
   <div class="grid2"><label class="field"><span>Jornada por dia</span><input id="gJ" type="time" value="${esc(c.jornada)}"></label><label class="field"><span>Hora extra (%)</span><input id="gA" type="number" min="0" value="${esc(c.adicional)}"></label></div>
-  <label class="field"><span>Valor da hora normal (opcional)</span><input id="gV" inputmode="decimal" value="${moneyStr(c.valorHora)}" placeholder="Salário ÷ 220, por exemplo"></label>
+  <div class="grid2"><label class="field"><span>Salário base</span><input id="gSal" inputmode="decimal" value="${moneyStr(c.salario)}"></label><label class="field"><span>Horas no mês</span><input id="gM" type="number" value="${esc(c.mensal||220)}"></label></div>
+  <div class="grid2"><label class="field"><span>Banco de horas (h)</span><input id="gB" inputmode="decimal" value="${esc(String(c.banco).replace(".",","))}"></label><label class="field"><span>Saldo do banco em</span><input id="gBD" type="date" value="${esc(c.bancoData||hoje())}"></label></div>
+  <label class="field"><span>Dia em que o ponto fecha</span><input id="gF" type="number" min="1" max="31" value="${esc(c.fechamento||30)}"></label>
   <div class="field"><span>Sábado conta como dia útil no DSR?</span>${chips("gS",[["1","Sim (padrão da CLT)"],["0","Não"]],c.sabadoUtil?"1":"0")}</div>
   <div class="btns"><button class="btn" type="submit" style="flex:1">Salvar</button></div></form>`,root=>{
     bindChips(root);
-    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();save("config",{id:"cogna",jornada:val(root,"#gJ")||"08:48",adicional:+val(root,"#gA")||50,valorHora:num(val(root,"#gV"))||"",sabadoUtil:chipVal(root,"gS")==="1"});closeSheet();toast("Ajustes salvos")});
+    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();const sal=num(val(root,"#gSal")),mens=+val(root,"#gM")||220;save("config",{id:"cogna",jornada:val(root,"#gJ")||"08:48",adicional:+val(root,"#gA")||50,salario:sal||"",mensal:mens,valorHora:sal?r2(sal/mens):"",banco:num(val(root,"#gB")),bancoData:val(root,"#gBD")||hoje(),fechamento:Math.min(31,Math.max(1,+val(root,"#gF")||30)),sabadoUtil:chipVal(root,"gS")==="1"});closeSheet();toast("Ajustes salvos")});
   });
 }
 
 /* ================= render ================= */
 function render(){
   pendingRender=false;
-  PRIV=lsGet("nd_ocultar",false)===true&&(st.tab==="fin"||!!(st.sub&&["carro","box"].includes(st.sub.k)));
+  PRIV=lsGet("nd_ocultar",false)===true&&(st.tab==="fin"||st.tab==="cogna"||!!(st.sub&&["carro","box"].includes(st.sub.k)));
   document.body.dataset.perfil=st.perfil;
   const fam=st.tab==="familia"&&(st.casaSeg==="familia"||(st.sub&&st.sub.k==="pessoa"));document.body.dataset.area=fam?"familia":"";
   document.querySelectorAll(".perfis button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.p===st.perfil));const f=fotoDe(b.dataset.p),nm=b.dataset.p==="ruth"?"Ruth":"Rê";b.innerHTML=(f?`<img class="mini" src="${f}" alt="">`:"")+nm});
