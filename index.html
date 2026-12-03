@@ -249,6 +249,13 @@ body[data-perfil="renan"]:not([data-area="familia"]) .fab{border-radius:14px;tra
 .swipe>.item{position:relative;touch-action:pan-y;transition:transform .2s ease}
 .swipe>.item.drag{transition:none}
 .carsum{display:grid;gap:8px}
+.ferias{background:linear-gradient(150deg,var(--surface2),var(--surface));position:relative;overflow:hidden}
+.ferias.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 22%,var(--surface2)),var(--surface))}
+.fbig{margin-top:6px;line-height:1}.fbig b{font-family:var(--display);font-size:2.4em;font-weight:700}.fbig span{color:var(--muted);font-size:.95em}
+.cap{font-family:var(--label);font-size:.66em;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);opacity:.8;margin-bottom:-2px}
+.epi{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:1.02em;line-height:1.3;color:var(--fg);opacity:.85;margin:4px 0 0;max-width:30em}
+.epi span{display:block;font-style:normal;font-family:var(--label);font-size:.62em;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-top:3px;opacity:.85}
+
 .seg4 button{font-size:.84em;padding-inline:4px}
 .psico{width:40px;height:40px;border-radius:12px;background:var(--surface2);display:grid;place-items:center;color:var(--accent);flex:none}.psico svg{width:20px;height:20px}
 .sigilo{display:flex;gap:8px;align-items:flex-start;font-size:.8em;color:var(--muted);background:var(--surface2);border-radius:12px;padding:9px 11px}.sigilo svg{width:15px;height:15px;color:var(--accent);flex:none;margin-top:2px}
@@ -329,10 +336,15 @@ body[data-perfil="renan"]:not([data-area="familia"]) .btn{text-transform:upperca
 .rb1{fill:none;stroke:var(--bg);stroke-width:22;stroke-linecap:round}
 .rb1.thin{stroke-width:10;opacity:.6}
 .rb2{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:6 7}
-.cover{position:relative;width:46px;height:66px;border-radius:2px 6px 6px 2px;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 80%,#fff 20%),var(--c) 50%,color-mix(in srgb,var(--c) 65%,#000 35%));background-size:cover;background-position:center;box-shadow:inset 4px 0 0 rgba(0,0,0,.3),inset 5px 0 0 rgba(255,255,255,.1),0 4px 10px rgba(0,0,0,.35);display:grid;place-items:center}
-.cover::before{content:"";position:absolute;inset:5px 4px 5px 8px;border:1px solid rgba(255,235,200,.45);border-radius:2px}
-.cover .corn{width:12px;height:12px;fill:rgba(255,235,200,.7)}
-.cover.img::before,.cover.img .corn{display:none}
+.cover{position:relative;width:46px;height:66px;border-radius:2px 4px 4px 2px;overflow:visible;flex:none;
+ background:radial-gradient(120% 80% at 30% 20%,rgba(255,255,255,.14),transparent 55%),repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px),linear-gradient(135deg,color-mix(in srgb,var(--c) 92%,#fff 8%),var(--c) 45%,color-mix(in srgb,var(--c) 70%,#000 30%));
+ background-size:cover;background-position:center;
+ box-shadow:inset 6px 0 0 rgba(0,0,0,.35),inset 7px 0 0 rgba(255,255,255,.08),inset 9px 0 2px rgba(0,0,0,.25),3px 0 0 -1px #e9dcc0,4px 1px 0 -1px #d4c4a2,5px 2px 0 -1px #bfae8a,0 6px 12px rgba(0,0,0,.45);
+ display:grid;place-items:center}
+.cover::before{content:"";position:absolute;inset:6px 4px 6px 10px;border:1px solid rgba(214,178,110,.6);outline:1px solid rgba(214,178,110,.25);outline-offset:2px;border-radius:1px}
+.cover .orn{font-family:"Cormorant Garamond",Georgia,serif;font-size:15px;color:#d6b26e;text-shadow:0 1px 0 rgba(0,0,0,.5);margin-left:4px}
+.cover .rib{position:absolute;bottom:-6px;right:12px;width:5px;height:14px;background:#b8963f;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
+.cover.img::before,.cover.img .orn{display:none}
 
 .form{display:grid;gap:12px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
 .field{display:grid;gap:5px;min-width:0}
@@ -1286,7 +1298,7 @@ function gruposCasa(L,tem){
 
 
 /* ================= ESTANTE ================= */
-const GEN_COR={"Romance":"#a3473a","Dark":"#3d2a33","Distopia":"#3f5a6b","Comédia Romantica":"#b06a2c","Comédia Romântica":"#b06a2c","Romance Paranormal":"#5b3b75","Fantasia":"#2f6a4f","Romantasia":"#7a4a1f"};
+const GEN_COR={"Romance":"#6b2a2e","Dark":"#2b2328","Distopia":"#2c3e4c","Comédia Romantica":"#8a5a2b","Comédia Romântica":"#8a5a2b","Romance Paranormal":"#3f2c52","Fantasia":"#24473a","Romantasia":"#5a3a1c"};
 function starsHtml(n,big){
   const icon=lsGet("nd_icone","estrela"),out=[];
   const path=icon==="coracao"?'M12 20.5s-8-4.6-8-10.4A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8 2.5c0 5.8-8 10.4-8 10.4z':'M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z';
@@ -1339,7 +1351,7 @@ function vEstante(){
   const cont=k=>{const o={};lidos.forEach(b=>{const v=b[k]||"Sem info";o[v]=(o[v]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
   const gen=cont("genero"),fmt=cont("formato"),aut=cont("autor").slice(0,3);
   const icon=lsGet("nd_icone","estrela");
-  let h=`<div class="hello"><div class="eyebrow">Biblioteca da Ruth</div><h1>Estante</h1><p class="sub">Cada livro é um reino visitado.</p></div>
+  let h=`<div class="hello"><div class="eyebrow">Biblioteca da Ruth</div><h1>Estante</h1>${(()=>{const E=[["Não há fragata como um livro para nos levar a terras distantes.","Emily Dickinson"],["Declaro que, afinal, não há prazer como o da leitura!","Jane Austen, Orgulho e Preconceito"],["Um quarto sem livros é como um corpo sem alma.","Cícero"],["Os livros são os mais silenciosos e constantes amigos.","Charles W. Eliot"]],d=Math.floor((today()-new Date(today().getFullYear(),0,0))/864e5),q=E[d%E.length];return `<p class="epi">“${q[0]}”<span>— ${q[1]}</span></p>`})()}</div>
   <section class="blk"><div class="monthnav"><button class="iconbtn" data-act="anoL" data-d="-1" aria-label="Ano anterior">${I.prev}</button><b>${ano}</b><button class="iconbtn" data-act="anoL" data-d="1" aria-label="Próximo ano">${I.next}</button></div></section>
   ${trilhaCastelo(ano,lidos,lendo)}
   <section class="blk"><div class="kpis">${kpi("Livros lidos",String(lidos.length),porMes[today().getMonth()]+" neste mês")}${kpi("Nota média",media?media.toFixed(2).replace(".",","):"—",notas.length+" com nota")}${kpi("Favorito",best?esc(best.titulo):"—",best?String(best.nota).replace(".",",")+" de 5":"")}${kpi("Autora mais lida",aut[0]?esc(aut[0][0]):"—",aut[0]?aut[0][1]+" livros":"")}</div></section>
@@ -1350,7 +1362,7 @@ function vEstante(){
   </div></section>`;
   if(lendo.length)h+=`<section class="blk"><h2>Lendo agora</h2><div class="list">${lendo.map(bookRow).join("")}</div></section>`;
   for(let i=11;i>=0;i--){const bs=lidos.filter(b=>+String(b.mes).slice(5,7)===i+1);if(!bs.length)continue;
-    h+=`<section class="blk"><h2 style="text-transform:capitalize">${MES[i]}</h2><div class="list">${bs.map(bookRow).join("")}</div></section>`}
+    h+=`<section class="blk"><div class="cap">Capítulo ${roman(i+1)}</div><h2 style="text-transform:capitalize">${MES[i]}</h2><div class="list">${bs.map(bookRow).join("")}</div></section>`}
   if(quero.length)h+=`<section class="blk"><h2>Quero ler</h2><div class="list">${quero.map(bookRow).join("")}</div></section>`;
   h+=`<section class="blk"><div class="row between"><span class="sub">Mostrar nota com</span><div class="chips"><button data-act="icone" data-v="estrela" aria-pressed="${icon==="estrela"}">Estrelas</button><button data-act="icone" data-v="coracao" aria-pressed="${icon==="coracao"}">Corações</button></div></div>
   <button class="btn block" data-act="novoLivro" style="margin-top:12px">Adicionar livro</button></section>`;
@@ -1371,7 +1383,7 @@ function capaRodar(){
 function capaHtml(b){
   const cor=GEN_COR[b.genero]||"#6e3b1b",k=capaKey(b),url=b.capa||CAPAS[k];
   if(!b.capa&&!(k in CAPAS))setTimeout(()=>buscarCapa(b),0);
-  return `<div class="cover ${url?"img":""}" data-capa="${esc(k)}" style="--c:${cor};${url?`background-image:url('${esc(url)}')`:""}"><svg viewBox="0 0 20 20" class="corn" aria-hidden="true"><path d="M10 2 L12 8 L18 10 L12 12 L10 18 L8 12 L2 10 L8 8 Z"/></svg></div>`;
+  return `<div class="cover ${url?"img":""}" data-capa="${esc(k)}" style="--c:${cor};${url?`background-image:url('${esc(url)}')`:""}"><span class="orn">❦</span><i class="rib"></i></div>`;
 }
 function bookRow(b){
   return `<button class="book" data-act="editLivro" data-id="${esc(b.id)}">${capaHtml(b)}<div style="min-width:0;position:relative"><div class="t" style="font-weight:700">${esc(b.titulo)}</div><div class="s" style="font-size:.84em;color:var(--muted)">${esc([b.autor,b.genero,b.formato].filter(Boolean).join(" · "))}</div>${b.quotes?`<div class="quoteline">“${esc(String(b.quotes).split("\n")[0].trim())}”</div>`:""}</div><div style="position:relative">${b.nota?starsHtml(+b.nota):'<span class="pill">'+(b.status==="quero"?"quero ler":b.status==="lendo"?"lendo":"sem nota")+'</span>'}</div></button>`;
@@ -1423,9 +1435,34 @@ function resumoCogna(m){
   const vh=num(cfg.valorHora),vHE=he/60*vh*(1+(+cfg.adicional||50)/100),dsrH=uteis?he*desc/uteis:0,vDSR=uteis?vHE/uteis*desc:0;
   return {cfg,J,trab,he,deb,uteis,desc,dias,rows,vh,vHE,dsrH,vDSR};
 }
+
+const feriasCfg=()=>Object.assign({saida:"2026-12-18T18:00",volta:"2027-01-04"},S.config.find(x=>x.id==="ferias")||{});
+function feriasCard(){
+  const f=feriasCfg();if(!f.saida||!f.volta)return "";
+  const now=new Date(),sai=new Date(f.saida),vol=new Date(f.volta+"T08:00"),ini=new Date(sai.getFullYear(),sai.getMonth()-1,sai.getDate());
+  if(now>=vol&&(now-vol)>3*864e5)return `<section class="blk"><button class="link" data-act="cfgFerias">Marcar as próximas férias</button></section>`;
+  const dias=Math.round((new Date(f.volta)-new Date(f.saida.slice(0,10)))/864e5)-1;
+  const fmt=d=>d.getDate()+" de "+MES[d.getMonth()];
+  let tit,big,unit,sub,pct,cls="";
+  if(now<sai){const ms=sai-now,d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);
+    const ut=(()=>{let n=0;for(let x=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);x<sai;x.setDate(x.getDate()+1)){const w=x.getDay();if(w>0&&w<6)n++}return n+(now.getDay()>0&&now.getDay()<6?1:0)})();
+    tit="Férias coletivas";big=d>0?d:h;unit=d>0?(d===1?"dia":"dias"):(h===1?"hora":"horas");sub=`${d>0?`e ${h}h `:""}até sair, ${fmt(sai)} às ${pad(sai.getHours())}h · ${ut} dias de trabalho pela frente`;pct=Math.max(0,Math.min(100,(now-ini)/(sai-ini)*100))}
+  else if(now<vol){const d=Math.ceil((vol-now)/864e5);tit="De férias! 🌴";big=d;unit=d===1?"dia":"dias";sub=`até voltar, ${fmt(new Date(f.volta+"T12:00"))} · ${dias} dias de descanso`;pct=Math.min(100,(now-sai)/(vol-sai)*100);cls="on"}
+  else{tit="Bem-vinda de volta";big="✦";unit="";sub="As férias acabaram. Que venha um ano incrível.";pct=100}
+  return `<section class="blk"><button class="card ferias ${cls}" data-act="cfgFerias" style="width:100%;text-align:left">
+   <div class="row between"><div class="eyebrow" style="font-size:.7em">${tit}</div><span class="s" style="font-size:.74em;color:var(--muted)">${fmt(sai)} → ${fmt(new Date(f.volta+"T12:00"))}</span></div>
+   <div class="fbig"><b class="num">${big}</b> <span>${unit}</span></div><div class="sub" style="font-size:.84em">${sub}</div>
+   <div class="bar" style="margin-top:10px;height:5px"><i style="width:${pct}%"></i></div></button></section>`;
+}
+function formFerias(){
+  const f=feriasCfg();
+  openSheet(`<h2>Férias coletivas</h2><form class="form" id="f"><label class="field"><span>Último dia de trabalho e horário de saída</span><input id="fS" type="datetime-local" value="${esc(f.saida)}"></label>
+  <label class="field"><span>Dia da volta</span><input id="fV" type="date" value="${esc(f.volta)}"></label>${saveBtns(true)}</form>`,root=>{
+    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();save("config",{id:"ferias",saida:val(root,"#fS"),volta:val(root,"#fV")});closeSheet();toast("Férias salvas")})});
+}
 function vCogna(){
   const m=st.mes,R=resumoCogna(m),hj=S.cogna.find(x=>x.id===hoje());
-  let h=`<div class="hello"><div class="eyebrow">Trabalho</div><h1>Cogna</h1><p class="sub">Jornada de ${esc(R.cfg.jornada.replace(":","h"))} por dia · hora extra ${esc(R.cfg.adicional)}%</p></div>
+  let h=`<div class="hello"><div class="eyebrow">Trabalho</div><h1>Cogna</h1><p class="sub">Jornada de ${esc(R.cfg.jornada.replace(":","h"))} por dia · hora extra ${esc(R.cfg.adicional)}%</p></div>${feriasCard()}
   <section class="blk"><div class="card row between" style="gap:12px"><div><b>Hoje</b><div class="sub" style="font-size:.86em">${hj&&hj.entrada?`${esc(hj.entrada)}${hj.saida?" até "+esc(hj.saida):" · ainda trabalhando"}${hj.saida?" · "+hm(trabalhado(hj)):""}`:"Sem registro"}</div></div><button class="btn sm" data-act="ponto">${!hj||!hj.entrada?"Bater entrada":!hj.saiAlmoco?"Saí para almoço":!hj.voltaAlmoco?"Voltei do almoço":!hj.saida?"Bater saída":"Editar"}</button></div></section>
   <section class="blk">${monthNav("mes")}
   <div class="kpis">${kpi("Horas trabalhadas",hm(R.trab),R.dias+" dias registrados")}${kpi("Hora extra",hm(R.he),R.vh?brl(R.vHE):"","pos")}${kpi("DSR sobre extras",hm(R.dsrH),R.vh?brl(R.vDSR):R.desc+" descansos ÷ "+R.uteis+" dias úteis","pos")}${kpi("Horas a menos",hm(R.deb),"atrasos e faltas",R.deb?"neg":"")}
@@ -1946,7 +1983,7 @@ document.addEventListener("click",e=>{
     goPodio:()=>{st.tab="podio";st.sub=null;render();top0()},
     semP:()=>{st.semPodio=addDays(st.semPodio||segunda(hoje()),7*+D.d);render()},
     goCasa:()=>{st.tab="familia";st.sub=null;st.casaSeg="compras";render();top0()},
-    novaCorrida:()=>formCorrida(),
+    novaCorrida:()=>formCorrida(),cfgFerias:()=>formFerias(),
     metaCorr:()=>formMetaCorridas(),limites:()=>formLimites(),
     backupJa:()=>baixarBackup(),
     olho:()=>{lsSet("nd_ocultar",!(lsGet("nd_ocultar",false)===true));render()},
