@@ -249,6 +249,13 @@ body[data-perfil="renan"]:not([data-area="familia"]) .fab{border-radius:14px;tra
 .swipe>.item{position:relative;touch-action:pan-y;transition:transform .2s ease}
 .swipe>.item.drag{transition:none}
 .carsum{display:grid;gap:8px}
+.seg4 button{font-size:.84em;padding-inline:4px}
+.psico{width:40px;height:40px;border-radius:12px;background:var(--surface2);display:grid;place-items:center;color:var(--accent);flex:none}.psico svg{width:20px;height:20px}
+.sigilo{display:flex;gap:8px;align-items:flex-start;font-size:.8em;color:var(--muted);background:var(--surface2);border-radius:12px;padding:9px 11px}.sigilo svg{width:15px;height:15px;color:var(--accent);flex:none;margin-top:2px}
+nav.tabs .in:has(button:nth-child(7)) button{font-size:.62em;letter-spacing:-.01em}
+nav.tabs .in:has(button:nth-child(7)) button svg{width:22px;height:22px}
+details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
+
 .lapcard{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;align-items:center}
 .lap{width:100%;height:auto}
 .lp-track{fill:none;stroke:rgba(255,255,255,.1);stroke-width:10;stroke-linejoin:round}
@@ -480,7 +487,7 @@ const FRASES_RE=[
 ];
 
 /* ================= dados ================= */
-const COLS=["cartoes","lanc","contas","eventos","rotinas","carros","pessoas","remedios","medicoes","tomadas","semestres","horas","perfis","cartao","livros","compras","cogna","config"];
+const COLS=["cartoes","lanc","contas","eventos","rotinas","carros","pessoas","remedios","medicoes","tomadas","semestres","horas","perfis","cartao","livros","compras","cogna","config","psi"];
 const S={};COLS.forEach(c=>S[c]=[]);
 let db=null,mode="local",loaded=false;
 function loadLocal(){COLS.forEach(c=>S[c]=lsGet("nd2_"+c,[]))}
@@ -513,7 +520,7 @@ let pendingRender=false;
 const sheetOpen=()=>!!$("#sheetRoot").firstChild;
 
 /* ================= estado de tela ================= */
-const st={meuSeg:lsGet("nd_meuSeg","livros"),editLista:false,casaSeg:"compras",lista:"mercado",cartAberto:null,anoLivros:String(today().getFullYear()),perfil:lsGet("nd_perfil","ruth"),tab:"hoje",sub:null,finSeg:"geral",mes:ym(today()),agView:"hoje",agDia:hoje(),calMes:ym(today()),filtro:lsGet("nd_filtro",null),pSeg:"contas"};
+const st={psiSeg:lsGet("nd_psiSeg","estagios"),meuSeg:lsGet("nd_meuSeg","livros"),editLista:false,casaSeg:"compras",lista:"mercado",cartAberto:null,anoLivros:String(today().getFullYear()),perfil:lsGet("nd_perfil","ruth"),tab:"hoje",sub:null,finSeg:"geral",mes:ym(today()),agView:"hoje",agDia:hoje(),calMes:ym(today()),filtro:lsGet("nd_filtro",null),pSeg:"contas"};
 if(!["ruth","renan"].includes(st.perfil))st.perfil="ruth";
 const me=()=>st.perfil;
 function fotoDe(q){const p=S.perfis.find(x=>x.id===q);if(p&&typeof p.foto==="string"&&p.foto.startsWith("data:image/"))return p.foto;return p&&p.fotoId&&/^[0-9a-f]{32}$/.test(p.fotoId)?"/_blob/"+p.fotoId:""}
@@ -622,7 +629,8 @@ const I={
   outros:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/></svg>'
 };
 I.familia_box=I.familia;
-const tabsFor=()=>[["hoje","Hoje"],["agenda","Agenda"],["fin","Finanças"],["familia","Casa"]].concat(me()==="ruth"?[["cogna","Cogna"],["livros","Estante"]]:[["podio","Pódio"]]);
+const tabsFor=()=>[["hoje","Hoje"],["agenda","Agenda"],["fin","Finanças"],["familia","Casa"]].concat(me()==="ruth"?[["psi","Psi"],["cogna","Cogna"],["livros","Estante"]]:[["podio","Pódio"]]);
+I.psi='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M8 21h8M5 6v3a7 7 0 0 0 14 0V6"/></svg>';
 const TABICON={familia:"casa",meu:"livros"};
 I.podio='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21V11h6v10M3 21v-6h6M15 21v-8h6v8M2 21h20"/><path d="M12 3l1.2 2.4 2.6.4-1.9 1.8.5 2.6L12 9l-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z"/></svg>';
 function vMeu(){
@@ -848,6 +856,105 @@ function vAgenda(){
 }
 
 /* ================= ESTÁGIO ================= */
+
+/* ================= PSI ================= */
+const psiT=t=>S.psi.filter(x=>x.tipo===t);
+const DSEM=[[1,"seg"],[2,"ter"],[3,"qua"],[4,"qui"],[5,"sex"],[6,"sáb"],[0,"dom"]];
+const diasTxt=ds=>(ds||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(d=>DC[d]).join(", ");
+function proxDia(dias,hora){const h=hoje();for(let i=0;i<14;i++){const d=addDays(h,i);if((dias||[]).includes(parse(d).getDay()))return d}return null}
+function syncRotina(x,area){
+  const id="psi-"+x.id;
+  if(!x.dias||!x.dias.length){if(S.rotinas.some(r=>r.id===id))remove("rotinas",id);return}
+  save("rotinas",{id,titulo:area==="supervisao"?"Supervisão"+(x.supervisor?" · "+x.supervisor:""):"Estágio · "+(x.nome||x.local||""),dias:x.dias,hora:x.hora||"",horaFim:x.horaFim||"",area,quem:"ruth",peso:"normal",ativo:x.ativo!==false,inicio:x.inicio||null,fim:x.fim||null,psi:true});
+}
+function vPsi(){
+  const g=st.psiSeg||"estagios",segs=[["estagios","Estágios"],["superv","Supervisão"],["diario","Diário"],["entregas","Provas"]];
+  let h=`<div class="hello"><div class="eyebrow">Psicologia</div><h1>Psi</h1><p class="sub">Estágios, supervisão, atendimentos e provas.</p></div>
+  <div class="seg seg4" role="group" aria-label="Partes da Psi">${segs.map(([k,t])=>`<button data-act="psiSeg" data-k="${k}" aria-pressed="${g===k}">${t}</button>`).join("")}</div>`;
+  if(g==="estagios"){
+    const es=psiT("estagio");
+    h+=`<section class="blk"><div class="blkhead"><h2>Meus estágios</h2><button class="link" data-act="m" data-m="psiEst">Adicionar</button></div>
+    ${es.length?`<div class="list">${es.map(e=>{const pd=proxDia(e.dias);return `<button class="item" data-act="psiEst" data-id="${esc(e.id)}"><div class="psico">${I.psi}</div><div class="grow" style="min-width:0"><div class="t">${esc(e.nome||"Estágio")}</div><div class="s">${esc([e.local,diasTxt(e.dias),e.hora?e.hora+(e.horaFim?"–"+e.horaFim:""):""].filter(Boolean).join(" · "))}</div>${pd?`<div class="s" style="color:var(--accent)">Próximo: ${pd===hoje()?"hoje":DIAS[parse(pd).getDay()]+", "+parse(pd).getDate()}</div>`:""}</div></button>`}).join("")}</div>`:'<div class="empty">Cadastre cada estágio com local, dias e horário. Ele aparece sozinho na Agenda.</div>'}</section>`;
+    const v=vEstagio(),i=v.indexOf("<section");h+=i>=0?v.slice(i):"";
+  }else if(g==="superv"){
+    const sv=psiT("superv"),pauta=psiT("pauta").sort((a,b)=>(a.feito?1:0)-(b.feito?1:0)||String(b.criado||"").localeCompare(String(a.criado||"")));
+    const abertos=pauta.filter(x=>!x.feito),feitos=pauta.filter(x=>x.feito).slice(0,8);
+    h+=`<section class="blk"><div class="blkhead"><h2>Supervisão</h2><button class="link" data-act="psiSup">Adicionar</button></div>
+    ${sv.length?`<div class="list">${sv.map(x=>{const pd=proxDia(x.dias);return `<button class="item" data-act="psiSup" data-id="${esc(x.id)}">${pd?dateBox(pd):'<div class="psico">'+I.psi+'</div>'}<div class="grow" style="min-width:0"><div class="t">${esc(x.supervisor?"Com "+x.supervisor:"Supervisão")}</div><div class="s">${esc([diasTxt(x.dias),x.hora,x.local,x.estagio?(S.psi.find(e=>e.id===x.estagio)||{}).nome:""].filter(Boolean).join(" · "))}</div></div></button>`}).join("")}</div>`:'<div class="empty">Cadastre o dia, o horário e o nome do supervisor.</div>'}</section>
+    <section class="blk"><div class="blkhead"><h2>Levar para a supervisão (${abertos.length})</h2><button class="link" data-act="m" data-m="psiPautaN">Adicionar</button></div>
+    ${abertos.length?`<div class="list" style="gap:5px">${abertos.map(pautaRow).join("")}</div>`:'<div class="empty">Casos, dúvidas e textos para discutir. O que você marcar no Diário como "levar para supervisão" aparece aqui sozinho.</div>'}
+    ${feitos.length?`<details class="blk"><summary class="muted" style="font-size:.86em">Já discutidos (${feitos.length})</summary><div class="list" style="gap:5px;margin-top:8px">${feitos.map(pautaRow).join("")}</div></details>`:""}</section>`;
+  }else if(g==="diario"){
+    const ss=psiT("sessao").sort((a,b)=>String(b.data).localeCompare(String(a.data))),mes=ss.filter(x=>String(x.data).startsWith(ym(today()))).length;
+    h+=`<section class="blk"><div class="sigilo">${I.ok}<span>Por sigilo, use só iniciais ou um código (ex.: "M.S." ou "P3"). Nunca o nome do paciente.</span></div>
+    <div class="kpis" style="margin-top:10px">${kpi("Atendimentos no mês",String(mes))}${kpi("Pacientes (códigos)",String(new Set(ss.map(x=>String(x.codigo||"").trim().toUpperCase()).filter(Boolean)).size))}</div>
+    <button class="btn block" data-act="m" data-m="psiSesN" style="margin-top:10px">Registrar atendimento</button></section>
+    <section class="blk"><h2>Atendimentos</h2>${ss.length?`<div class="list">${ss.map(x=>`<button class="item" data-act="psiSes" data-id="${esc(x.id)}" style="align-items:flex-start">${dateBox(x.data)}<div class="grow" style="min-width:0"><div class="t">${esc(x.codigo||"Sem código")}${x.estagio?` <span class="muted" style="font-weight:400;font-size:.86em">· ${esc((S.psi.find(e=>e.id===x.estagio)||{}).nome||"")}</span>`:""}</div>${x.resumo?`<div class="s" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(x.resumo)}</div>`:""}${x.levar?`<div class="s" style="color:var(--accent)">Levar: ${esc(x.levar)}</div>`:""}</div></button>`).join("")}</div>`:'<div class="empty">Nenhum atendimento registrado ainda.</div>'}</section>`;
+  }else{
+    const h0=hoje(),re=/prova|avalia|exame|\bAF\b|\bAV\d?\b|\bP[12]\b|semin|TCC/i;
+    const provas=S.eventos.filter(e=>e.data>=h0&&((e.area||"")==="faculdade"||re.test(e.titulo||""))).map(e=>({k:"ev",id:e.id,t:e.titulo,d:e.data,hora:e.hora,feito:false}));
+    const ents=psiT("entrega").map(e=>({k:"ent",id:e.id,t:e.titulo,d:e.data,feito:!!e.feito,sub:e.estagio?(S.psi.find(x=>x.id===e.estagio)||{}).nome:""}));
+    const ab=provas.concat(ents.filter(x=>!x.feito)).sort((a,b)=>String(a.d).localeCompare(String(b.d))),ok=ents.filter(x=>x.feito).sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,8);
+    const row=x=>{const n=x.d?Math.round((parse(x.d)-parse(h0))/864e5):null;
+      return `<div class="item">${x.k==="ent"?`<button class="check ${x.feito?"on":""}" data-act="psiEntOk" data-id="${esc(x.id)}" aria-label="Entregue">${x.feito?I.ok:""}</button>`:`<div class="count ${n!==null&&n<=3?"soon":""}"><b class="num">${n===0?"Hoje":n}</b><span>${n===0?"":n===1?"dia":"dias"}</span></div>`}
+      <button class="plain grow" data-act="${x.k==="ev"?"editEv":"psiEntE"}" data-id="${esc(x.id)}" style="text-align:left;min-width:0"><div class="t">${esc(x.t||"")}</div><div class="s">${x.k==="ev"?"Prova":"Entrega"}${x.d?" · "+DIAS[parse(x.d).getDay()]+", "+parse(x.d).getDate()+" de "+MES[parse(x.d).getMonth()]:""}${x.hora?" · "+esc(x.hora):""}${x.sub?" · "+esc(x.sub):""}${x.k==="ent"&&n!==null&&!x.feito?` · <b class="${n<0?"neg":n<=3?"warn":""}">${n<0?"atrasada":n===0?"hoje":"faltam "+n+" dias"}</b>`:""}</div></button></div>`};
+    h+=`<section class="blk"><div class="blkhead"><h2>Provas e entregas</h2></div><div class="btns" style="margin-bottom:10px"><button class="btn sm" data-act="m" data-m="psiProva">Nova prova</button><button class="btn ghost sm" data-act="m" data-m="psiEnt">Nova entrega</button></div>
+    ${ab.length?`<div class="list">${ab.map(row).join("")}</div>`:'<div class="empty">Nada marcado. Provas também aparecem na Agenda e no Hoje.</div>'}
+    ${ok.length?`<details class="blk"><summary class="muted" style="font-size:.86em">Já entregues (${ok.length})</summary><div class="list" style="margin-top:8px">${ok.map(row).join("")}</div></details>`:""}</section>`;
+  }
+  return h;
+}
+const pautaRow=x=>`<div class="ckwrap"><button class="ck ${x.feito?"on":""}" data-act="psiPauta" data-id="${esc(x.id)}"><span class="bx">${x.feito?I.ok:""}</span><span class="n" style="white-space:normal">${esc(x.texto)}${x.origem?`<span class="q">do atendimento ${esc(x.origem)}</span>`:""}</span></button><button class="del" data-act="psiPautaDel" data-id="${esc(x.id)}" aria-label="Apagar">${I.x}</button></div>`;
+const estOpts=sel=>`<option value="">—</option>`+psiT("estagio").map(e=>`<option value="${esc(e.id)}" ${e.id===sel?"selected":""}>${esc(e.nome||e.local||"Estágio")}</option>`).join("");
+function formEstagio(x){
+  const novo=!x;x=x||{tipo:"estagio",nome:"",local:"",dias:[],hora:"",horaFim:"",supervisor:""};
+  openSheet(`<h2>${novo?"Novo estágio":"Editar estágio"}</h2><form class="form" id="f">
+  <label class="field"><span>Nome</span><input id="eN" required value="${esc(x.nome)}" placeholder="Ex.: Estágio Básico I, Clínica-escola"></label>
+  <label class="field"><span>Local</span><input id="eL" value="${esc(x.local||"")}" placeholder="Ex.: Clínica-escola, CAPS, Escola"></label>
+  <div class="field"><span>Dias da semana</span>${chips("dias",DSEM,x.dias,true)}</div>
+  <div class="grid2"><label class="field"><span>Começa</span><input id="eH" type="time" value="${esc(x.hora||"")}"></label><label class="field"><span>Termina</span><input id="eF" type="time" value="${esc(x.horaFim||"")}"></label></div>
+  <div class="grid2"><label class="field"><span>Início do estágio</span><input id="eI" type="date" value="${esc(x.inicio||"")}"></label><label class="field"><span>Fim</span><input id="eE" type="date" value="${esc(x.fim||"")}"></label></div>
+  <label class="field"><span>Supervisor(a)</span><input id="eS" value="${esc(x.supervisor||"")}"></label>
+  <p class="hint">Os dias e horários entram sozinhos na Agenda como "Estágio".</p>${saveBtns(novo)}</form>`,root=>{bindChips(root);
+    root.querySelector("#f").addEventListener("submit",async e=>{e.preventDefault();const o=await save("psi",Object.assign({},x,{nome:val(root,"#eN").trim(),local:val(root,"#eL").trim(),dias:chipVals(root,"dias").map(Number),hora:val(root,"#eH"),horaFim:val(root,"#eF"),inicio:val(root,"#eI")||null,fim:val(root,"#eE")||null,supervisor:val(root,"#eS").trim()}));syncRotina(o,"estagio");closeSheet();toast("Estágio salvo")});
+    wireDelete(root,()=>{remove("psi",x.id);if(S.rotinas.some(r=>r.id==="psi-"+x.id))remove("rotinas","psi-"+x.id);toast("Apagado")})});
+}
+function formSuperv(x){
+  const novo=!x;x=x||{tipo:"superv",supervisor:"",dias:[],hora:"",horaFim:"",local:""};
+  openSheet(`<h2>${novo?"Nova supervisão":"Editar supervisão"}</h2><form class="form" id="f">
+  <label class="field"><span>Supervisor(a)</span><input id="sN" value="${esc(x.supervisor||"")}" placeholder="Nome"></label>
+  <label class="field"><span>Estágio</span><select id="sE">${estOpts(x.estagio)}</select></label>
+  <div class="field"><span>Dias</span>${chips("dias",DSEM,x.dias,true)}</div>
+  <div class="grid2"><label class="field"><span>Começa</span><input id="sH" type="time" value="${esc(x.hora||"")}"></label><label class="field"><span>Termina</span><input id="sF" type="time" value="${esc(x.horaFim||"")}"></label></div>
+  <label class="field"><span>Local (ou online)</span><input id="sL" value="${esc(x.local||"")}"></label>${saveBtns(novo)}</form>`,root=>{bindChips(root);
+    root.querySelector("#f").addEventListener("submit",async e=>{e.preventDefault();const o=await save("psi",Object.assign({},x,{supervisor:val(root,"#sN").trim(),estagio:val(root,"#sE")||null,dias:chipVals(root,"dias").map(Number),hora:val(root,"#sH"),horaFim:val(root,"#sF"),local:val(root,"#sL").trim()}));syncRotina(o,"supervisao");closeSheet();toast("Supervisão salva")});
+    wireDelete(root,()=>{remove("psi",x.id);if(S.rotinas.some(r=>r.id==="psi-"+x.id))remove("rotinas","psi-"+x.id);toast("Apagado")})});
+}
+function formPauta(){
+  openSheet(`<h2>Levar para a supervisão</h2><form class="form" id="f"><label class="field"><span>O que discutir</span><textarea id="pT" rows="3" required placeholder="Ex.: dúvida sobre manejo do caso P3, texto de Winnicott"></textarea></label>${saveBtns(true)}</form>`,root=>{
+    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();const t=val(root,"#pT").trim();if(!t)return;save("psi",{tipo:"pauta",texto:t,feito:false,criado:new Date().toISOString()});closeSheet();toast("Anotado")})});
+}
+function formSessao(x){
+  const novo=!x;x=x||{tipo:"sessao",data:hoje(),codigo:"",resumo:"",levar:""};
+  openSheet(`<h2>${novo?"Registrar atendimento":"Editar atendimento"}</h2><div class="sigilo" style="margin-top:8px">${I.ok}<span>Só iniciais ou código. Não escreva o nome nem dados que identifiquem o paciente.</span></div><form class="form" id="f">
+  <div class="grid2"><label class="field"><span>Data</span><input id="aD" type="date" value="${esc(x.data)}"></label><label class="field"><span>Iniciais ou código</span><input id="aC" value="${esc(x.codigo||"")}" placeholder="Ex.: M.S. ou P3" maxlength="12"></label></div>
+  <label class="field"><span>Estágio</span><select id="aE">${estOpts(x.estagio)}</select></label>
+  <label class="field"><span>O que foi trabalhado</span><textarea id="aR" rows="4" placeholder="Temas, intervenções, percepções">${esc(x.resumo||"")}</textarea></label>
+  <label class="field"><span>Levar para a supervisão (opcional)</span><input id="aL" value="${esc(x.levar||"")}" placeholder="Vai direto para a lista da supervisão"></label>${saveBtns(novo)}</form>`,root=>{
+    root.querySelector("#f").addEventListener("submit",async e=>{e.preventDefault();const levar=val(root,"#aL").trim(),cod=val(root,"#aC").trim();
+      const o=await save("psi",Object.assign({},x,{data:val(root,"#aD")||hoje(),codigo:cod,estagio:val(root,"#aE")||null,resumo:val(root,"#aR").trim(),levar}));
+      if(levar&&levar!==(x.levar||"")){const pid="pauta-"+o.id;save("psi",Object.assign({},S.psi.find(p=>p.id===pid)||{},{id:pid,tipo:"pauta",texto:levar,origem:cod||"sem código",feito:false,criado:new Date().toISOString()}))}
+      closeSheet();toast("Atendimento salvo")});
+    wireDelete(root,()=>{remove("psi",x.id);toast("Apagado")})});
+}
+function formEntrega(x){
+  const novo=!x;x=x||{tipo:"entrega",titulo:"",data:"",feito:false};
+  openSheet(`<h2>${novo?"Nova entrega":"Editar entrega"}</h2><form class="form" id="f">
+  <label class="field"><span>O que entregar</span><input id="nT" required value="${esc(x.titulo)}" placeholder="Ex.: Relatório de estágio, prontuário, trabalho"></label>
+  <div class="grid2"><label class="field"><span>Prazo</span><input id="nD" type="date" value="${esc(x.data||"")}"></label><label class="field"><span>Estágio</span><select id="nE">${estOpts(x.estagio)}</select></label></div>${saveBtns(novo)}</form>`,root=>{
+    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();save("psi",Object.assign({},x,{titulo:val(root,"#nT").trim(),data:val(root,"#nD")||null,estagio:val(root,"#nE")||null}));closeSheet();toast("Entrega salva")});
+    wireDelete(root,()=>{remove("psi",x.id);toast("Apagado")})});
+}
 function vEstagio(){
   const s=semestreAtual();
   let h=`<button class="back" data-act="back">${I.prev} Voltar</button><div class="hello"><div class="eyebrow">Faculdade</div><h1>Horas de estágio</h1></div>`;
@@ -1379,7 +1486,7 @@ function render(){
   else if(st.sub&&st.sub.k==="carro")h=vCarro(st.sub.id);
   else if(st.sub&&st.sub.k==="box")h=vBox(st.sub.id);
   else if(st.sub&&st.sub.k==="pessoa")h=vPessoa(st.sub.id);
-  else h=st.tab==="fin"?vFin():st.tab==="agenda"?vAgenda():st.tab==="familia"?vCasa():st.tab==="podio"?vPodio():st.tab==="cogna"?vCogna():st.tab==="livros"?vEstante():vHoje();
+  else h=st.tab==="fin"?vFin():st.tab==="agenda"?vAgenda():st.tab==="familia"?vCasa():st.tab==="podio"?vPodio():st.tab==="psi"?vPsi():st.tab==="cogna"?vCogna():st.tab==="livros"?vEstante():vHoje();
   h+=`<p class="sync ${mode==="shared"?"on":""}"><i></i>${mode==="shared"?"Compartilhado: o que um lança, o outro vê":"Conectando…"}</p>`;
   $("#app").innerHTML=h;
 }
@@ -1644,6 +1751,7 @@ function menuAdd(){
   if(st.tab==="livros"||(st.tab==="meu"&&st.meuSeg!=="cogna")){formLivro();return}
   if(st.tab==="cogna"||(st.tab==="meu"&&st.meuSeg==="cogna")){formDiaCogna(hoje());return}
   if(st.tab==="podio"){formCorrida();return}
+  if(st.tab==="psi"){const g=st.psiSeg||"estagios";if(g==="diario")formSessao();else if(g==="superv")formPauta();else if(g==="entregas")openSheet(`<h2>Adicionar</h2><div class="list" style="margin-top:14px"><button class="item" data-act="m" data-m="psiEnt"><div class="grow"><div class="t">Entrega</div><div class="s">Relatório, prontuário, trabalho</div></div></button><button class="item" data-act="m" data-m="psiProva"><div class="grow"><div class="t">Prova</div><div class="s">Vai também para a Agenda</div></div></button></div>`);else openSheet(`<h2>Adicionar</h2><div class="list" style="margin-top:14px"><button class="item" data-act="m" data-m="psiEst"><div class="grow"><div class="t">Estágio</div><div class="s">Local, dias e horários</div></div></button><button class="item" data-act="m" data-m="hora"><div class="grow"><div class="t">Horas de estágio</div></div></button></div>`);return}
   if(st.tab==="fin"&&st.finSeg==="cartoes"){formCartao();return}
   openSheet(`<h2>O que você quer lançar?</h2><div class="list" style="margin-top:14px">
     <button class="item" data-act="m" data-m="gasto"><div class="grow"><div class="t">Gasto</div><div class="s">Compra, à vista ou parcelada</div></div></button>
@@ -1774,7 +1882,13 @@ document.addEventListener("click",e=>{
     back:()=>{st.sub=null;render();top0()},
     goFin:()=>{st.tab="fin";st.sub=null;st.finSeg=D.seg;st.mes=ym(today());render();top0()},
     goAg:()=>{st.tab="agenda";st.sub=null;st.agView=D.v;st.agDia=hoje();render();top0()},
-    goEstagio:()=>{st.sub={k:"estagio"};render();top0()},
+    goEstagio:()=>{st.tab="psi";st.psiSeg="estagios";st.sub=null;render();top0()},
+    psiSeg:()=>{st.psiSeg=D.k;lsSet("nd_psiSeg",D.k);render()},
+    psiEst:()=>formEstagio(S.psi.find(x=>x.id===id)),psiSup:()=>formSuperv(S.psi.find(x=>x.id===id)),
+    psiSes:()=>formSessao(S.psi.find(x=>x.id===id)),psiEntE:()=>formEntrega(S.psi.find(x=>x.id===id)),
+    psiPautaDel:()=>remove("psi",id),
+    psiPauta:()=>{const x=S.psi.find(y=>y.id===id);if(x)save("psi",Object.assign({},x,{feito:!x.feito}))},
+    psiEntOk:()=>{const x=S.psi.find(y=>y.id===id);if(x)save("psi",Object.assign({},x,{feito:!x.feito}))},
     seg:()=>{st.finSeg=D.seg;render()},
     pSeg:()=>{st.pSeg=D.seg;render()},
     agView:()=>{st.agView=D.v;render()},
@@ -1807,6 +1921,7 @@ document.addEventListener("click",e=>{
     m:()=>{const k=D.m;({
       gasto:()=>formLanc(),entrada:()=>formLanc(null,{tipo:"receita",cat:me()==="renan"?"Corridas":"Salário"}),
       carro:()=>formLanc(null,{carroId:(S.carros.find(c=>c.ativo!==false)||S.carros[0]).id,cat:"Combustível"}),
+      psiEst:()=>formEstagio(),psiPautaN:()=>formPauta(),psiSesN:()=>formSessao(),psiSup:()=>formSuperv(),psiEnt:()=>formEntrega(),psiProva:()=>formEv(null,{area:"faculdade",quem:"ruth",titulo:"Prova ",peso:"puxado"}),
       acerto:()=>formAcerto(),ev:()=>formEv(),rot:()=>formRot(),hora:()=>formHora(),
       contaP:()=>formConta(null,{pessoa:id,caixinha:"familia"}),consP:()=>formEv(null,{quem:id,area:"familia",data:hoje()}),
       medP:()=>formMed(null,id),remP:()=>formRem(null,id),rotP:()=>formRot(null,{quem:id,area:"familia",dias:[1,3,5]})
