@@ -420,6 +420,7 @@ body[data-area="familia"] .check{width:38px;height:38px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:440px){.quote{padding:13px 15px 12px}.quote p{font-size:1.1em;line-height:1.28}body[data-perfil="renan"] .quote p{font-size:1em}body[data-perfil="ruth"]:not([data-area="familia"]) h1{font-size:2.05em}.hello{padding-block:14px 4px}}
 .cartlist{gap:5px}.cartlist .item{padding:9px 12px}.cartlist .item .t{font-size:.92em}.cartlist .item .s{font-size:.76em}.cartlist .item .v{font-size:.92em}
+.item.fech{gap:10px}.item.fech.ok .t{opacity:.6;text-decoration:line-through}
 </style>
 
 <div class="ambient" aria-hidden="true"></div>
@@ -1032,7 +1033,7 @@ function vEstagio(){
 
 /* ================= FINANÇAS ================= */
 function vFin(){
-  const segs=[["geral","Visão geral"],["caixinhas","Caixinhas"],["cartoes","Cartões e parcelas"],["carros","Carros"],["lanc","Lançamentos"]];
+  const segs=[["geral","Visão geral"],["fechamento","Fechamento"],["caixinhas","Caixinhas"],["cartoes","Cartões e parcelas"],["carros","Carros"],["lanc","Lançamentos"]];
   if(st.finSeg==="parcelas")st.finSeg="cartoes";
   let h=`<div class="hello"><div class="eyebrow">${me()==="renan"?"Box financeiro":"Livro-caixa"}</div><h1>Finanças</h1></div>${olhoBtn()}
   <div class="seg" role="group" aria-label="Partes das finanças">${segs.map(([k,t])=>`<button data-act="seg" data-seg="${k}" aria-pressed="${st.finSeg===k}">${t}</button>`).join("")}</div>`;
@@ -1059,6 +1060,8 @@ function vFin(){
       return lst.length?`<div class="list">${lst.map(([c,v])=>{const L=+lim[c]||0,pc=L?v/L*100:v/max*100,cls=L?(pc>=100?"neg":pc>=80?"warn":""):"";
       return `<div><div class="row between" style="font-size:.9em"><span>${esc(c)}</span><b class="num ${cls}">${brl(v)}${L?`<span class="muted" style="font-weight:400"> de ${brl(L)}</span>`:""}</b></div><div class="bar ${cls?"b-"+cls:""}" style="margin-top:4px"><i style="width:${Math.min(100,pc)}%"></i></div>${L&&pc>=80?`<div class="s ${cls}" style="font-size:.76em;margin-top:2px">${pc>=100?"Passou do limite em "+brl(v-L):"Chegando no limite: faltam "+brl(L-v)}</div>`:""}</div>`}).join("")}</div>`:'<p class="muted">Nenhum gasto lançado neste mês.</p>'})()}</div>
     <p class="hint">O acerto soma as compras divididas, as parcelas que já venceram e os pagamentos entre vocês. Toque nele para registrar uma antecipação. Contas da família não entram no acerto do casal.</p></section>`;
+  }else if(st.finSeg==="fechamento"){
+    h+=vFechamento();
   }else if(st.finSeg==="caixinhas"){
     const m=st.mes;
     const boxes=Object.entries(CAIXAS).map(([k,t])=>{const cs=contasDoMes(m,c=>!c.pessoa&&!ehFatura(c)&&(CAIXAS[c.caixinha]?c.caixinha:"outros")===k);return {k,t,cs}}).filter(b=>b.cs.length||["casa","carros"].includes(b.k)||!CAIXAS_BASE[b.k]||gastosCaixa(m,b.k).length);
@@ -1152,6 +1155,27 @@ function vBoxCarros(){
   <section class="blk"><h2>Lançamentos dos carros no mês</h2>${r.mv.length?`<div class="list">${r.mv.map(lancRow).join("")}</div>`:'<div class="empty">Nada lançado nos carros neste mês.</div>'}
   ${r.ganhos?`<p class="hint">Ganhos dos carros no mês: ${brl(r.ganhos)} (não entram no total de gastos).</p>`:""}
   <p class="hint">Contas pagas aparecem nos lançamentos, mas só contam uma vez no total. Arraste um lançamento para a esquerda para apagar.</p></section>`;
+}
+function vFechamento(){
+  const m=st.mes,all=contasDoMes(m,c=>!c.pessoa),cs=all.filter(x=>!ehFatura(x.c)),fats=all.filter(x=>ehFatura(x.c));
+  const v=x=>+x.c.valor||0,sum=a=>a.reduce((t,x)=>t+v(x),0),tot=sum(cs),pg=sum(cs.filter(x=>x.pago)),falta=cs.filter(x=>!x.pago);
+  const qp=k=>sum(cs.filter(x=>(x.c.quemPaga||"auto")===k));
+  const row=x=>{const cx=CAIXAS[x.c.caixinha]||"Outros",q=x.c.quemPaga&&x.c.quemPaga!=="auto"?nomeDe(x.c.quemPaga):"";
+    return `<div class="item fech ${x.pago?"ok":""}"><button class="check ${x.pago?"on":""}" aria-label="${x.pago?"Desmarcar":"Marcar como paga"}" data-act="pagarConta" data-id="${esc(x.c.id)}" data-m="${x.m}">${x.pago?I.ok:""}</button>
+    <button class="plain grow" data-act="editConta" data-id="${esc(x.c.id)}" style="text-align:left;min-width:0"><div class="t">${esc(x.c.nome)}</div><div class="s">dia ${parse(x.venc).getDate()} · ${esc(cx)}${q?" · "+esc(q):""}${x.c.forma&&x.c.forma!=="outros"?" · "+esc(nomeCartao(x.c.forma)):""}</div></button>
+    <div style="text-align:right"><div class="v num">${brl(v(x))}</div>${x.pago?'<span class="pill pos">Paga</span>':x.venc<hoje()?'<span class="pill neg">Atrasada</span>':""}</div></div>`};
+  return `<section class="blk">${monthNav("mes")}<div class="kpis">${kpi("Contas do mês",brl(tot),cs.length+" contas")}${kpi("Já pago",brl(pg),(cs.length-falta.length)+" de "+cs.length,"pos")}${kpi("Falta pagar",brl(tot-pg),falta.length+" conta"+(falta.length===1?"":"s"),tot-pg>0?"neg":"")}${(()=>{const pr=falta[0];return kpi("Próximo vencimento",pr?"dia "+parse(pr.venc).getDate():"—",pr?esc(pr.c.nome)+" · "+brl(v(pr)):"tudo pago",pr&&pr.venc<hoje()?"neg":"")})()}</div>
+  <div class="bar" style="margin-top:12px"><i style="width:${tot?pg/tot*100:0}%"></i></div>
+  <p class="sub" style="font-size:.84em;margin-top:8px">Ruth paga ${brl(qp("ruth"))} · Rê paga ${brl(qp("renan"))}${qp("auto")?" · sem dono "+brl(qp("auto")):""}</p></section>
+  <section class="blk"><div class="blkhead"><h2>Contas fixas do mês</h2>${falta.length>1?`<button class="link" data-act="pagarTodas" data-m="${m}">Marcar todas</button>`:""}</div>
+  ${cs.length?`<div class="list">${cs.map(row).join("")}</div>`:'<div class="empty">Nenhuma conta fixa cadastrada.</div>'}
+  <button class="btn ghost block" data-act="novaConta" style="margin-top:10px">Nova conta fixa</button>
+  ${fats.length?`<h3 style="margin:16px 0 8px;font-size:.95em">Faturas dos cartões (só referência, não somam)</h3><div class="list" style="opacity:.75">${fats.map(row).join("")}</div>`:""}
+  <p class="hint">Marcou aqui, atualiza tudo: a caixinha, o Hoje, os cartões e o acerto. Ordem por vencimento. Para quem paga cada conta, abra a conta e escolha em "Quem paga".</p></section>`;
+}
+function pagarTodas(m,btn){
+  if(btn&&!btn.dataset.armed){btn.dataset.armed="1";btn.textContent="Toque de novo para confirmar";setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent="Marcar todas"}},4000);return}
+  const fs=contasDoMes(m,c=>!c.pessoa&&!ehFatura(c)).filter(x=>!x.pago);fs.forEach(x=>pagarConta(x.c.id,m));toast(fs.length+" contas marcadas como pagas");
 }
 function vBox(k){
   if(k==="carros")return vBoxCarros();
@@ -2042,7 +2066,7 @@ document.addEventListener("click",e=>{
     editLanc:()=>{const l=S.lanc.find(x=>x.id===id);if(l)(l.tipo==="acerto"?formAcerto(l):formLanc(l))},
     novaConta:()=>formConta(null,Object.assign({},D.caixa?{caixinha:D.caixa}:{},D.carro?{carroId:D.carro}:{},D.pessoa?{pessoa:D.pessoa,caixinha:"familia"}:{})),
     editConta:()=>{const c=S.contas.find(x=>x.id===id);if(c)formConta(c)},
-    pagarConta:()=>pagarConta(id,D.m),
+    pagarConta:()=>pagarConta(id,D.m),pagarTodas:()=>pagarTodas(D.m,a),
     novoEv:()=>formEv(null,Object.assign({data:D.d||st.agDia},D.quem?{quem:D.quem}:{},D.area?{area:D.area}:{})),
     editEv:()=>{const x=S.eventos.find(y=>y.id===id);if(x)formEv(x)},
     novaRot:()=>formRot(null,D.quem?{quem:D.quem,area:"familia",dias:[1,3,5]}:null),
