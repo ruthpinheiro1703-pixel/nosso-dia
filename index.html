@@ -471,7 +471,31 @@ const OUTRO={ruth:"renan",renan:"ruth"};
 
 const AREAS={faculdade:"Faculdade",estagio:"Estágio",supervisao:"Supervisão",trabalho:"Trabalho",igreja:"Igreja",casal:"Nós dois",pessoal:"Pessoal",familia:"Família",carro:"Carro"};
 const PESO={leve:1,normal:2,puxado:3,livre:0};
-const CAIXAS={casa:"Casa",carros:"Carros",faculdade:"Faculdade",familia:"Família",igreja:"Igreja",pessoal:"Pessoal",outros:"Outros"};
+const CAIXAS_BASE={casa:"Casa",carros:"Carros",faculdade:"Faculdade",familia:"Família",igreja:"Igreja",pessoal:"Pessoal",outros:"Outros"};
+const CAIXAS=Object.assign({},CAIXAS_BASE);
+const caixasExtra=()=>((S.config||[]).find(x=>x.id==="caixinhas")||{}).lista||[];
+function syncCaixas(){Object.keys(CAIXAS).forEach(k=>{if(!CAIXAS_BASE[k])delete CAIXAS[k]});caixasExtra().forEach(c=>{if(c&&c.k&&c.t)CAIXAS[c.k]=c.t})}
+function novaCaixa(nome){nome=String(nome||"").trim();if(!nome)return "";const ex=Object.entries(CAIXAS).find(([k,t])=>t.toLowerCase()===nome.toLowerCase());if(ex)return ex[0];
+  const k="cx-"+nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").slice(0,20)+"-"+Math.random().toString(36).slice(2,6);
+  const lista=caixasExtra().concat([{k,t:nome}]);save("config",{id:"caixinhas",lista});CAIXAS[k]=nome;return k}
+const CX_NOVA=`<option value="__nova">+ Nova caixinha…</option>`;
+function cxDe(root,sel,inp){const v=val(root,sel);if(v!=="__nova")return v||null;return novaCaixa(val(root,inp))||null}
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.closest)return;const f=t.closest("form");if(!f)return;const box=f.querySelector("[data-cxnova]");if(!box)return;
+  const sel=f.querySelector("#lCx,#cCx");const chip=f.querySelector('[data-chips="caixa"] [aria-pressed="true"]');const on=(sel&&sel.value==="__nova")||(chip&&chip.dataset.v==="__nova");
+  if(box.hidden===on){box.hidden=!on;if(on)setTimeout(()=>{const i=box.querySelector("input");i&&i.focus()},30)}},true);
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-chips="caixa"] button');if(!b)return;setTimeout(()=>{const f=b.closest("form"),box=f&&f.querySelector("[data-cxnova]");if(box){const on=b.dataset.v==="__nova";box.hidden=!on;if(on){const i=box.querySelector("input");i&&i.focus()}}},0)});
+function formCaixa(k){
+  const ed=!!k,nome=ed?CAIXAS[k]:"";
+  openSheet(`<h2>${ed?"Editar caixinha":"Nova caixinha"}</h2><p class="sub">${ed?"Mude o nome ou apague. Se apagar, o que estava nela volta para a caixinha automática.":"Um separador seu para organizar as finanças. Ex.: Viagem, Pets, Presentes, Reforma."}</p><form class="form" id="f">
+  <label class="field"><span>Nome da caixinha</span><input id="xN" required maxlength="24" value="${esc(nome)}" placeholder="Ex.: Viagem"></label>
+  <div class="btns"><button class="btn" type="submit" style="flex:1">Salvar</button>${ed?'<button type="button" class="btn danger" data-del>Apagar</button>':""}<button type="button" class="btn ghost" data-close>Cancelar</button></div></form>`,root=>{
+    const cl=root.querySelector("[data-close]");if(cl)cl.addEventListener("click",closeSheet);
+    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();const n=val(root,"#xN").trim();if(!n)return;
+      if(ed){save("config",{id:"caixinhas",lista:caixasExtra().map(c=>c.k===k?{k,t:n}:c)});toast("Caixinha salva")}else{const nk=novaCaixa(n);closeSheet();toast("Caixinha "+n+" criada");st.sub={k:"box",id:nk};render();return}
+      closeSheet()});
+    wireDelete(root,()=>{save("config",{id:"caixinhas",lista:caixasExtra().filter(c=>c.k!==k)});st.sub=null;toast("Caixinha apagada")});
+  });
+}
 const CAT_DESP=["Mercado","Casa","Contas","Cartão","Lazer","Faculdade","Saúde","Família","Igreja","Roupas","Presentes","Transporte","Outros"];
 const CAT_CARRO=["Combustível","Aluguel do carro","IPVA","Seguro","Tag","Manutenção","Licenciamento","Multas","Pneus","Lavagem","Estacionamento","Outros"];
 const CAT_REC=["Corridas","Aluguel recebido","Salário","Extra","Outros"];
@@ -594,8 +618,8 @@ function movMes(m,filt){
 const soma=(arr)=>arr.reduce((s,x)=>s+x.valor,0);
 const CAT2CAIXA={Mercado:"casa",Casa:"casa",Contas:"casa",Faculdade:"faculdade","Família":"familia",Igreja:"igreja",Roupas:"pessoal",Presentes:"pessoal",Lazer:"pessoal","Saúde":"pessoal",Transporte:"carros"};
 const caixaDeCat=c=>!c?"":(CAT_CARRO.includes(c)&&c!=="Outros")?"carros":CAT2CAIXA[c]||"outros";
-const caixaDeLanc=l=>l.caixinha||(l.carroId?"carros":caixaDeCat(l.cat||"Outros"));
-const caixaDeCompra=x=>x.caixinha||caixaDeCat(x.cat);
+const caixaDeLanc=l=>(CAIXAS[l.caixinha]&&l.caixinha)||(l.carroId?"carros":caixaDeCat(l.cat||"Outros"));
+const caixaDeCompra=x=>(CAIXAS[x.caixinha]&&x.caixinha)||caixaDeCat(x.cat);
 const formaTxt=id=>id&&id!=="outros"?nomeCartao(id):"Dinheiro, pix ou débito";
 function gastosCaixa(m,k){
   const out=[];
@@ -1035,10 +1059,10 @@ function vFin(){
     <p class="hint">O acerto soma as compras divididas, as parcelas que já venceram e os pagamentos entre vocês. Toque nele para registrar uma antecipação. Contas da família não entram no acerto do casal.</p></section>`;
   }else if(st.finSeg==="caixinhas"){
     const m=st.mes;
-    const boxes=Object.entries(CAIXAS).map(([k,t])=>{const cs=contasDoMes(m,c=>!c.pessoa&&(c.caixinha||"outros")===k);return {k,t,cs}}).filter(b=>b.cs.length||["casa","carros"].includes(b.k)||gastosCaixa(m,b.k).length);
+    const boxes=Object.entries(CAIXAS).map(([k,t])=>{const cs=contasDoMes(m,c=>!c.pessoa&&(CAIXAS[c.caixinha]?c.caixinha:"outros")===k);return {k,t,cs}}).filter(b=>b.cs.length||["casa","carros"].includes(b.k)||!CAIXAS_BASE[b.k]||gastosCaixa(m,b.k).length);
     const sc=semCaixa(m);
     h+=`<section class="blk">${monthNav("mes")}<div class="boxes">${boxes.map(b=>b.k==="carros"?(()=>{const r=carrosMes(m);return boxCard("carros",b.t,r.cs,`data-act="openBox" data-k="carros"`,r)})():(()=>{const gs=gastosCaixa(m,b.k),tg=soma(gs),tf=b.cs.reduce((s,x)=>s+(+x.c.valor||0),0),pf=b.cs.filter(x=>x.pago).reduce((s,x)=>s+(+x.c.valor||0),0);return boxCard(b.k,b.t,b.cs,`data-act="openBox" data-k="${b.k}"`,{tot:tf+tg,pago:pf+tg,var:tg})})()).join("")}</div>
-    <button class="btn ghost block" data-act="novaConta">Nova conta fixa</button></section>`;
+    <div class="btns"><button class="btn" data-act="novaCaixa" style="flex:1">Nova caixinha</button><button class="btn ghost" data-act="novaConta" style="flex:1">Nova conta fixa</button></div></section>`;
     if(sc.length)h+=`<section class="blk"><div class="card"><h3>Compras no cartão sem classificação</h3><p class="sub" style="font-size:.86em;margin:4px 0 10px">${sc.length} compra${sc.length===1?"":"s"} neste mês (${brl(soma(sc))}) ainda não estão em nenhuma caixinha. Toque e escolha a classificação.</p><div class="list">${sc.slice(0,8).map(y=>`<button class="item" data-act="editCartao" data-id="${esc(y.x.id)}"><div class="grow"><div class="t">${esc(y.x.desc)}${y.n>1?' <span class="pill">'+y.i+"/"+y.n+"</span>":""}</div><div class="s">${esc(nomeCartao(y.x.cartao))}</div></div><span class="v num">${brl(y.valor)}</span></button>`).join("")}</div>${sc.length>8?`<p class="hint">E mais ${sc.length-8}. Elas aparecem em Cartões e parcelas.</p>`:""}</div></section>`;
     if(S.pessoas.length)h+=`<section class="blk"><h2>Contas da família</h2><div class="boxes">${S.pessoas.map(p=>boxCard("familia_box",p.nome,contasDoMes(m,c=>c.pessoa===p.id),`data-act="openPessoa" data-id="${esc(p.id)}"`)).join("")}</div></section>`;
   }else if(st.finSeg==="cartoes"){
@@ -1127,11 +1151,11 @@ function vBoxCarros(){
 }
 function vBox(k){
   if(k==="carros")return vBoxCarros();
-  const m=st.mes,cs=contasDoMes(m,c=>!c.pessoa&&(c.caixinha||"outros")===k);
+  const m=st.mes,cs=contasDoMes(m,c=>!c.pessoa&&(CAIXAS[c.caixinha]?c.caixinha:"outros")===k);
   const tf=cs.reduce((s,x)=>s+(+x.c.valor||0),0),pg=cs.filter(x=>x.pago).reduce((s,x)=>s+(+x.c.valor||0),0);
   const gs=gastosCaixa(m,k),tg=soma(gs),tk=soma(gs.filter(g=>g.forma))+cs.filter(x=>x.c.forma&&x.c.forma!=="outros").reduce((s,x)=>s+(+x.c.valor||0),0);
   const tot=tf+tg,nm=esc(CAIXAS[k]||"Outros");
-  return `<button class="back" data-act="back">${I.prev} Caixinhas</button><div class="hello"><div class="eyebrow">Caixinha</div><h1>${nm}</h1></div>${olhoBtn()}
+  return `<button class="back" data-act="back">${I.prev} Caixinhas</button><div class="hello"><div class="eyebrow">Caixinha</div><h1>${nm}</h1>${CAIXAS_BASE[k]?"":`<button class="link" data-act="editCaixa" data-k="${esc(k)}">Editar caixinha</button>`}</div>${olhoBtn()}
   <section class="blk">${monthNav("mes")}<div class="kpis">${kpi("Total do mês",brl(tot),"fixas "+brl(tf)+" · gastos "+brl(tg))}${kpi("Falta pagar",brl(tf-pg),"das contas fixas",tf-pg>0?"neg":"")}${kpi("No cartão",brl(tk),"também aparece em Cartões")}${kpi("Dinheiro, pix, débito",brl(tot-tk))}</div></section>
   <section class="blk">${porClassif(cs,gs)}</section>
   <section class="blk"><div class="blkhead"><h2>Contas fixas</h2><button class="link" data-act="novaConta" data-caixa="${k}">Adicionar</button></div>
@@ -1270,14 +1294,15 @@ function formCartao(x,preset){
   <label class="field"><span>O que foi</span><input id="cDesc" required value="${esc(x.desc)}" placeholder="Ex.: Shopee, Renner"></label>
   <div class="field"><span>De quem é</span>${chips("resp",[["ruth","Ruth"],["renan","Rê"],["casal","Dos dois"]],x.resp)}</div>
   <div class="grid2"><label class="field"><span>Classificação</span><select id="cCat"><option value="">Escolher…</option>${[...new Set(CAT_DESP.concat(CAT_CARRO))].map(c=>`<option ${c===x.cat?"selected":""}>${esc(c)}</option>`).join("")}${x.cat&&!CAT_DESP.concat(CAT_CARRO).includes(x.cat)?`<option selected>${esc(x.cat)}</option>`:""}</select></label>
-  <label class="field"><span>Caixinha</span><select id="cCx"><option value="">Pela classificação</option>${Object.entries(CAIXAS).map(([k,t])=>`<option value="${k}" ${k===x.caixinha?"selected":""}>${esc(t)}</option>`).join("")}</select></label></div>
+  <label class="field"><span>Caixinha</span><select id="cCx"><option value="">Pela classificação</option>${Object.entries(CAIXAS).map(([k,t])=>`<option value="${k}" ${k===x.caixinha?"selected":""}>${esc(t)}</option>`).join("")}${CX_NOVA}</select></label></div>
+  <label class="field" data-cxnova hidden><span>Nome da nova caixinha</span><input id="cCxN" maxlength="24" placeholder="Ex.: Viagem"></label>
   <div class="grid2"><label class="field"><span>Valor da parcela</span><input id="cVal" inputmode="decimal" required value="${moneyStr(x.valorParcela)}" placeholder="0,00"></label>
   <label class="field"><span>Parcelas</span><select id="cParc">${Array.from({length:24},(_,i)=>`<option value="${i+1}" ${i+1===n?"selected":""}>${i===0?"À vista":(i+1)+"x"}</option>`).join("")}</select></label></div>
   <label class="field"><span>Primeira fatura</span><input id="cMes" type="month" required value="${esc(x.primeira)}"></label>
   <label class="field"><span>Observação (opcional)</span><input id="cObs" value="${esc(x.obs||"")}"></label>${saveBtns(novo)}</form>`,root=>{
     bindChips(root);
     root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();const v=num(val(root,"#cVal"));if(!(v>0)){toast("Coloque um valor maior que zero");return}
-      save("cartao",Object.assign({},x,{cartao:chipVal(root,"cart"),desc:val(root,"#cDesc").trim(),resp:chipVal(root,"resp"),valorParcela:r2(v),parcelas:+val(root,"#cParc"),primeira:val(root,"#cMes"),cat:val(root,"#cCat")||null,caixinha:val(root,"#cCx")||null,obs:val(root,"#cObs").trim(),exemplo:false}));closeSheet();toast("Compra salva")});
+      save("cartao",Object.assign({},x,{cartao:chipVal(root,"cart"),desc:val(root,"#cDesc").trim(),resp:chipVal(root,"resp"),valorParcela:r2(v),parcelas:+val(root,"#cParc"),primeira:val(root,"#cMes"),cat:val(root,"#cCat")||null,caixinha:cxDe(root,"#cCx","#cCxN"),obs:val(root,"#cObs").trim(),exemplo:false}));closeSheet();toast("Compra salva")});
     wireDelete(root,()=>{remove("cartao",x.id);toast("Apagada")});
   });
 }
@@ -1572,7 +1597,7 @@ function formCfgCogna(){
 
 /* ================= render ================= */
 function render(){
-  pendingRender=false;
+  pendingRender=false;try{syncCaixas()}catch(e){}
   PRIV=lsGet("nd_ocultar",false)===true&&(st.tab==="fin"||st.tab==="cogna"||!!(st.sub&&["carro","box"].includes(st.sub.k)));
   document.body.dataset.perfil=st.perfil;
   const fam=st.tab==="familia"&&(st.casaSeg==="familia"||(st.sub&&st.sub.k==="pessoa"));document.body.dataset.area=fam?"familia":"";
@@ -1635,7 +1660,8 @@ function formLanc(l,preset){
     ${S.carros.length?`<label class="field"><span>Carro (opcional)</span><select id="lCarro">${carroOpts}</select></label>`:""}
     <label class="field"><span>Categoria</span><select id="lCat"></select></label>
     <label class="field" data-catoutro hidden><span>Qual categoria? (escreva)</span><input id="lCatTxt" value="${catOutro?esc(l.cat):""}" placeholder="Ex.: Estacionamento, Pedágio"></label>
-    <label class="field" data-only="despesa"><span>Caixinha</span><select id="lCx"><option value="">Pela categoria</option>${Object.entries(CAIXAS).filter(([k])=>k!=="familia").map(([k,t])=>`<option value="${k}" ${k===l.caixinha?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
+    <label class="field" data-only="despesa"><span>Caixinha</span><select id="lCx"><option value="">Pela categoria</option>${Object.entries(CAIXAS).filter(([k])=>k!=="familia").map(([k,t])=>`<option value="${k}" ${k===l.caixinha?"selected":""}>${esc(t)}</option>`).join("")}${CX_NOVA}</select></label>
+    <label class="field" data-cxnova hidden><span>Nome da nova caixinha</span><input id="lCxN" maxlength="24" placeholder="Ex.: Viagem"></label>
     <label class="field" data-only="despesa"><span>Pagou com cartão? (opcional)</span><select id="lCart"><option value="">Não (dinheiro, pix, débito)</option>${cartoesList().map(c=>`<option value="${esc(c.id)}" ${c.id===l.cartao?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></label>
     <label class="field" data-km hidden><span>Km no painel (opcional, para custo por km)</span><input id="lKm" inputmode="numeric" value="${esc(l.km||"")}"></label>
     <div class="field" data-casal><span>Quem pagou</span>${chips("pagoPor",[["ruth","Ruth"],["renan","Rê"]],l.pagoPor||me())}</div>
@@ -1651,7 +1677,7 @@ function formLanc(l,preset){
       if(dono!==donoAnt){donoAnt=dono;const dv={casal:"meio",ruth:"ruth",renan:"renan"}[dono];if(dv){const g=root.querySelector('[data-chips="divisao"]');g&&g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===dv)))}
         if(dono==="outro")setTimeout(()=>{const i=root.querySelector("#lOutro");i&&i.focus()},30)}
       root.querySelector("[data-outro]").hidden=dono!=="outro";
-      root.querySelectorAll("[data-only]").forEach(x=>x.hidden=x.dataset.only!==tipo);
+      root.querySelectorAll("[data-only]").forEach(x=>x.hidden=x.dataset.only!==tipo);{const cxn=root.querySelector("[data-cxnova]");if(cxn)cxn.hidden=tipo!=="despesa"||val(root,"#lCx")!=="__nova"}
       root.querySelectorAll("[data-casal]").forEach(x=>x.hidden=!!pess||(x.dataset.only&&x.dataset.only!==tipo));
       const cat=root.querySelector("#lCat"),cur=cat.value||(catOutro?"__outro":l.cat),list=tipo==="receita"?CAT_REC:car?CAT_CARRO:CAT_DESP;
       cat.innerHTML=list.map(c=>`<option ${c===cur?"selected":""}>${c}</option>`).join("")+`<option value="__outro" ${cur==="__outro"?"selected":""}>Outro (escrever)</option>`;
@@ -1674,7 +1700,7 @@ function formLanc(l,preset){
       const dono=chipVal(root,"dono")||"casal",pess=getPess(),outro=dono==="outro"?val(root,"#lOutro").trim():"",car=root.querySelector("#lCarro")?val(root,"#lCarro"):"";
       if(dono==="outro"&&!outro){toast("Escreva de quem é");return}
       let catV=val(root,"#lCat");if(catV==="__outro"){catV=val(root,"#lCatTxt").trim();if(!catV){toast("Escreva a categoria");return}}
-      const o=Object.assign({},l,{tipo,desc:val(root,"#lDesc").trim(),valor:r2(v),data:val(root,"#lData"),cat:catV,dono:pess?null:dono,outro:outro||null,pagoPor:chipVal(root,"pagoPor")||me(),divisao:tipo==="despesa"&&!pess&&!outro?chipVal(root,"divisao"):null,parcelas:np,pessoa:pess||null,carroId:car||null,km:val(root,"#lKm")||null,cartao:tipo==="despesa"?(val(root,"#lCart")||null):null,caixinha:tipo==="despesa"?(val(root,"#lCx")||null):null,exemplo:false});
+      const o=Object.assign({},l,{tipo,desc:val(root,"#lDesc").trim(),valor:r2(v),data:val(root,"#lData"),cat:catV,dono:pess?null:dono,outro:outro||null,pagoPor:chipVal(root,"pagoPor")||me(),divisao:tipo==="despesa"&&!pess&&!outro?chipVal(root,"divisao"):null,parcelas:np,pessoa:pess||null,carroId:car||null,km:val(root,"#lKm")||null,cartao:tipo==="despesa"?(val(root,"#lCart")||null):null,caixinha:tipo==="despesa"?cxDe(root,"#lCx","#lCxN"):null,exemplo:false});
       save("lanc",o);closeSheet();toast(novo?"Lançado":"Salvo");avisoLimite(o);
     });
     wireDelete(root,()=>{apagarLanc(l);toast("Apagado")});
@@ -1707,7 +1733,8 @@ function formConta(c,preset){
     <div class="field"><span>Repete</span>${chips("freq",[["mensal","Todo mês"],["anual","Uma vez por ano"]],c.freq||"mensal")}</div>
     <label class="field" data-anual><span>Mês do ano</span><select id="cMes">${MES.map((m,i)=>`<option value="${i+1}" ${i+1===(+c.mesAnual||1)?"selected":""}>${m}</option>`).join("")}</select></label>
     ${S.pessoas.length?`<label class="field"><span>De quem é a conta</span><select id="cPess">${pessOpts}</select></label>`:""}
-    <div class="field" data-casal><span>Caixinha</span>${chips("caixa",Object.entries(CAIXAS).filter(([k])=>k!=="familia"||true),c.caixinha||"casa")}</div>
+    <div class="field" data-casal><span>Caixinha</span>${chips("caixa",Object.entries(CAIXAS).concat([["__nova","+ Nova"]]),c.caixinha||"casa")}</div>
+    <label class="field" data-cxnova hidden><span>Nome da nova caixinha</span><input id="cCxN" maxlength="24" placeholder="Ex.: Viagem"></label>
     <label class="field" data-carro><span>Carro</span><select id="cCarro">${carroOpts}</select></label>
     <div class="field" data-casal><span>Divisão</span>${chips("divisao",[["meio","Dos dois"],["ruth","Só da Ruth"],["renan","Só do Rê"]],c.divisao||"meio")}</div>
     <label class="field"><span>Forma de pagamento</span><select id="cForma"><option value="">Dinheiro, pix ou débito</option>${cartoesList().map(k=>`<option value="${esc(k.id)}" ${k.id===c.forma?"selected":""}>Cartão ${esc(k.nome)}</option>`).join("")}</select></label>
@@ -1718,7 +1745,7 @@ function formConta(c,preset){
     const upd=()=>{const pess=root.querySelector("#cPess")?val(root,"#cPess"):"";root.querySelectorAll("[data-casal]").forEach(x=>x.hidden=!!pess);root.querySelector("[data-anual]").hidden=chipVal(root,"freq")!=="anual";root.querySelector("[data-carro]").hidden=!!pess||chipVal(root,"caixa")!=="carros"||!S.carros.length};
     f.addEventListener("change",upd);upd();
     f.addEventListener("submit",e=>{e.preventDefault();const v=num(val(root,"#cVal"));if(!(v>0)){toast("Coloque um valor maior que zero");return}
-      const pess=root.querySelector("#cPess")?val(root,"#cPess"):"",cx=chipVal(root,"caixa");
+      const pess=root.querySelector("#cPess")?val(root,"#cPess"):"";let cx=chipVal(root,"caixa");if(cx==="__nova"&&!pess){cx=novaCaixa(val(root,"#cCxN"));if(!cx){toast("Escreva o nome da caixinha");return}}
       save("contas",Object.assign({},c,{nome:val(root,"#cNome").trim(),valor:r2(v),dia:Math.max(1,Math.min(31,+val(root,"#cDia")||1)),freq:chipVal(root,"freq"),mesAnual:+val(root,"#cMes"),pessoa:pess||null,caixinha:pess?"familia":cx,carroId:!pess&&cx==="carros"?(val(root,"#cCarro")||null):null,divisao:pess?null:chipVal(root,"divisao"),forma:val(root,"#cForma")||null,quemPaga:chipVal(root,"quemPaga")||"auto",exemplo:false}));closeSheet();toast("Conta salva")});
     wireDelete(root,()=>{remove("contas",c.id);toast("Conta apagada")});
   });
@@ -2001,7 +2028,7 @@ document.addEventListener("click",e=>{
     dia:()=>{st.agDia=D.d;render()},
     calDia:()=>{st.agDia=D.d;st.calMes=D.d.slice(0,7);render()},
     verDia:()=>{st.tab="agenda";st.sub=null;st.agView="hoje";st.agDia=D.d;render();top0()},
-    openBox:()=>{st.sub={k:"box",id:D.k};render();top0()},
+    openBox:()=>{st.sub={k:"box",id:D.k};render();top0()},novaCaixa:()=>formCaixa(),editCaixa:()=>formCaixa(D.k),
     openCarro:()=>{st.sub={k:"carro",id};st.mes=ym(today());render();top0()},
     openPessoa:()=>{st.tab="familia";st.casaSeg="familia";st.sub={k:"pessoa",id};st.pSeg="contas";st.mes=ym(today());render();top0()},
     novoAcerto:()=>formAcerto(),
