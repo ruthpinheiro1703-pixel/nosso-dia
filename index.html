@@ -789,7 +789,7 @@ function resumoHoje(p){
   const falta=S.compras.filter(x=>!x.feito),urg=falta.filter(x=>x.flag).length,lendo=S.livros.filter(b=>b.status==="lendo");
   const tile=(ic,k,n,x,act,cls)=>`<button class="rtile ${cls||""}" ${act}><span class="ri">${ic}</span><span class="rk">${k}</span><b class="rn">${n}</b><span class="rx">${x}</span></button>`;
   const t=[tile(I.agenda||I.outros,"Hoje",hj?hj+(hj===1?" item":" itens"):"Livre",hj?"na sua agenda":"dia tranquilo",'data-act="goAg" data-v="hoje"'),
-    tile(I.fin||I.outros,"Contas na semana",cp.length?String(cp.length):"Nenhuma",cp.length?brl(vt):"tudo em dia",'data-act="goFin" data-seg="caixinhas"',cp.some(x=>x.atrasada)?"alert":""),
+    tile(I.fin||I.outros,"Contas na semana",cp.length?String(cp.length):"Nenhuma",cp.length?(cp.some(x=>x.atrasada)?cp.filter(x=>x.atrasada).length+" atrasada"+(cp.filter(x=>x.atrasada).length>1?"s":""):"próxima dia "+parse(cp[0].venc).getDate()):"tudo em dia",'data-act="goFin" data-seg="fechamento"',cp.some(x=>x.atrasada)?"alert":""),
     tile(I.casa||I.outros,"Falta comprar",falta.length?String(falta.length):"Nada",urg?urg+" urgente"+(urg>1?"s":""):"na lista de compras",'data-act="goCasa"',urg?"alert":"")];
   if(p==="ruth")t.push(tile(I.livros||I.outros,"Lendo agora",lendo.length?esc(lendo[0].titulo):"—",lendo.length>1?"+"+(lendo.length-1)+" livros":"Estante",'data-act="goMeu" data-k="livros"'));
   else{const c=corridasHoje(),pc=Math.round(c.hoje/c.meta*100);t.push(tile(I.podio,"Volta de hoje",pc+"%",pc>=100?"bandeira quadriculada!":"da meta do dia",'data-act="goPodio"',pc>=100?"ok":""))}
@@ -1648,7 +1648,7 @@ function formCfgCogna(){
 /* ================= render ================= */
 function render(){
   pendingRender=false;try{syncCaixas();migrarPlataformas()}catch(e){console.error(e)}
-  PRIV=lsGet("nd_ocultar",false)===true&&(st.tab==="fin"||st.tab==="cogna"||!!(st.sub&&["carro","box"].includes(st.sub.k)));
+  PRIV=lsGet("nd_ocultar",false)===true&&(st.tab==="fin"||st.tab==="cogna"||st.tab==="hoje"||!!(st.sub&&["carro","box"].includes(st.sub.k)));
   document.body.dataset.perfil=st.perfil;
   const fam=st.tab==="familia"&&(st.casaSeg==="familia"||(st.sub&&st.sub.k==="pessoa"));document.body.dataset.area=fam?"familia":"";
   document.querySelectorAll(".perfis button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.p===st.perfil));const f=fotoDe(b.dataset.p),nm=b.dataset.p==="ruth"?"Ruth":"Rê";b.innerHTML=(f?`<img class="mini" src="${f}" alt="">`:"")+nm});
