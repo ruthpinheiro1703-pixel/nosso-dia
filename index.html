@@ -476,10 +476,20 @@ const PESO={leve:1,normal:2,puxado:3,livre:0};
 const CAIXAS_BASE={casa:"Casa",carros:"Carros",faculdade:"Faculdade",familia:"Família",igreja:"Igreja",pessoal:"Pessoal",outros:"Outros"};
 const CAIXAS=Object.assign({},CAIXAS_BASE);
 const caixasExtra=()=>((S.config||[]).find(x=>x.id==="caixinhas")||{}).lista||[];
+let _migPlat=false;
+function migrarPlataformas(){
+  if(_migPlat||!S.contas.length||S.config.some(x=>x.id==="migrPlat1"))return;const ex=catsExtra();if(!ex.length)return;
+  const kP=(ex.find(x=>PLAT_CATS.includes(x[0]))||[])[1];if(!kP)return;_migPlat=true;let n=0;
+  const catDe=d=>{for(const [c,re] of Object.entries(KW_CAT))if(re.test(String(d||"")))return c;return ""};
+  S.contas.forEach(c=>{if(c.pessoa||ehFatura(c)||c.caixinha===kP)return;if(catDe(c.nome)){save("contas",Object.assign({},c,{caixinha:kP}));n++}});
+  S.cartao.forEach(x=>{if(x.cat||x.caixinha)return;const c=catDe(x.desc);if(c){save("cartao",Object.assign({},x,{cat:c}));n++}});
+  S.lanc.forEach(l=>{if(l.tipo!=="despesa"||l.caixinha||l.conta||l.carroId)return;if(!["Outros","Lazer","Contas","Cartão",""].includes(l.cat||""))return;const c=catDe(l.desc);if(c){save("lanc",Object.assign({},l,{cat:c}));n++}});
+  save("config",{id:"migrPlat1",n,quando:hoje()});if(n)setTimeout(()=>toast(n+" assinaturas foram para "+(CAIXAS[kP]||"Plataformas")),800);
+}
 function syncCaixas(){Object.keys(CAIXAS).forEach(k=>{if(!CAIXAS_BASE[k])delete CAIXAS[k]});caixasExtra().forEach(c=>{if(c&&c.k&&c.t)CAIXAS[c.k]=c.t})}
-function novaCaixa(nome){nome=String(nome||"").trim();if(!nome)return "";const ex=Object.entries(CAIXAS).find(([k,t])=>t.toLowerCase()===nome.toLowerCase());if(ex)return ex[0];
+function novaCaixa(nome,cats){nome=String(nome||"").trim();if(!nome)return "";const ex=Object.entries(CAIXAS).find(([k,t])=>t.toLowerCase()===nome.toLowerCase());if(ex)return ex[0];
   const k="cx-"+nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").slice(0,20)+"-"+Math.random().toString(36).slice(2,6);
-  const lista=caixasExtra().concat([{k,t:nome}]);save("config",{id:"caixinhas",lista});CAIXAS[k]=nome;return k}
+  const lista=caixasExtra().concat([cats&&cats.length?{k,t:nome,cats}:{k,t:nome}]);save("config",{id:"caixinhas",lista});CAIXAS[k]=nome;return k}
 const CX_NOVA=`<option value="__nova">+ Nova caixinha…</option>`;
 function cxDe(root,sel,inp){const v=val(root,sel);if(v!=="__nova")return v||null;return novaCaixa(val(root,inp))||null}
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.closest)return;const f=t.closest("form");if(!f)return;const box=f.querySelector("[data-cxnova]");if(!box)return;
@@ -490,10 +500,13 @@ function formCaixa(k){
   const ed=!!k,nome=ed?CAIXAS[k]:"";
   openSheet(`<h2>${ed?"Editar caixinha":"Nova caixinha"}</h2><p class="sub">${ed?"Mude o nome ou apague. Se apagar, o que estava nela volta para a caixinha automática.":"Um separador seu para organizar as finanças. Ex.: Viagem, Pets, Presentes, Reforma."}</p><form class="form" id="f">
   <label class="field"><span>Nome da caixinha</span><input id="xN" required maxlength="24" value="${esc(nome)}" placeholder="Ex.: Viagem"></label>
+  <label class="field"><span>Classificações desta caixinha (separe por vírgula)</span><input id="xC" value="${esc(ed?catsExtra().filter(x=>x[1]===k).map(x=>x[0]).join(", "):"")}" placeholder="Ex.: Streaming, IA e apps, Clubes e assinaturas"></label>
+  <p class="hint" style="margin-top:-4px">Escolheu uma dessas classificações num lançamento, ele cai direto nesta caixinha.</p>
   <div class="btns"><button class="btn" type="submit" style="flex:1">Salvar</button>${ed?'<button type="button" class="btn danger" data-del>Apagar</button>':""}<button type="button" class="btn ghost" data-close>Cancelar</button></div></form>`,root=>{
     const cl=root.querySelector("[data-close]");if(cl)cl.addEventListener("click",closeSheet);
     root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();const n=val(root,"#xN").trim();if(!n)return;
-      if(ed){save("config",{id:"caixinhas",lista:caixasExtra().map(c=>c.k===k?{k,t:n}:c)});toast("Caixinha salva")}else{const nk=novaCaixa(n);closeSheet();toast("Caixinha "+n+" criada");st.sub={k:"box",id:nk};render();return}
+      const cats=val(root,"#xC").split(",").map(x=>x.trim()).filter(Boolean);
+      if(ed){save("config",{id:"caixinhas",lista:caixasExtra().map(c=>c.k===k?{k,t:n,cats}:c)});toast("Caixinha salva")}else{const nk=novaCaixa(n,cats);closeSheet();toast("Caixinha "+n+" criada");st.sub={k:"box",id:nk};render();return}
       closeSheet()});
     wireDelete(root,()=>{save("config",{id:"caixinhas",lista:caixasExtra().filter(c=>c.k!==k)});st.sub=null;toast("Caixinha apagada")});
   });
@@ -619,7 +632,13 @@ function movMes(m,filt){
 }
 const soma=(arr)=>arr.reduce((s,x)=>s+x.valor,0);
 const CAT2CAIXA={Restaurante:"casa",Mercado:"casa",Casa:"casa",Contas:"casa",Faculdade:"faculdade","Família":"familia",Igreja:"igreja",Roupas:"pessoal",Presentes:"pessoal",Lazer:"pessoal","Saúde":"pessoal",Transporte:"carros"};
-const caixaDeCat=c=>!c?"":(CAT_CARRO.includes(c)&&c!=="Outros")?"carros":CAT2CAIXA[c]||"outros";
+const KW_CAT={"Streaming":/netflix|prime video|amazon prime|\bprime\b|disney|hbo|globoplay|spotify|deezer|youtube premium|apple ?tv|paramount|star ?\+|crunchyroll|twitch|apple music|amazon music/i,"IA e apps":/chat ?gpt|openai|claude|anthropic|gemini|copilot|midjourney|canva|icloud|google one|notion|dropbox|adobe|microsoft 365|office 365/i,"Clubes e assinaturas":/clube|\btag livros|assinatura|kindle unlimited|audible|skeelo|ifood clube|uber one|meli\+|mercado livre \+/i};
+const PLAT_CATS=Object.keys(KW_CAT);
+function catsExtra(){const out=[];caixasExtra().forEach(c=>{const cs=Array.isArray(c.cats)?c.cats:(/plataforma|assinatura|streaming|online|on-line/i.test(c.t||"")?PLAT_CATS:[]);cs.forEach(x=>{x=String(x).trim();if(x&&!out.some(o=>o[0].toLowerCase()===x.toLowerCase()))out.push([x,c.k])})});return out}
+const catDesp=()=>CAT_DESP.slice(0,-1).concat(catsExtra().map(x=>x[0]).filter(x=>!CAT_DESP.includes(x)),["Outros"]);
+const catPorDesc=d=>{d=String(d||"");const ex=catsExtra();for(const [c,re] of Object.entries(KW_CAT)){if(re.test(d)){const f=ex.find(x=>x[0].toLowerCase()===c.toLowerCase());if(f)return f[0]}}return ""};
+const caixaDeCat=c=>{if(!c)return "";const e=catsExtra().find(x=>x[0].toLowerCase()===String(c).toLowerCase());return e?e[1]:caixaDeCat0(c)};
+const caixaDeCat0=c=>!c?"":(CAT_CARRO.includes(c)&&c!=="Outros")?"carros":CAT2CAIXA[c]||"outros";
 const caixaDeLanc=l=>(CAIXAS[l.caixinha]&&l.caixinha)||(l.carroId?"carros":caixaDeCat(l.cat||"Outros"));
 const caixaDeCompra=x=>(CAIXAS[x.caixinha]&&x.caixinha)||caixaDeCat(x.cat);
 const formaTxt=id=>id&&id!=="outros"?nomeCartao(id):"Dinheiro, pix ou débito";
@@ -1276,7 +1295,7 @@ function itensCartao(m,cart){
   const out=[],ids=cartoesList().map(c=>c.id);
   S.cartao.forEach(x=>{const k=ids.includes(x.cartao)?x.cartao:"outros";if(cart&&k!==cart)return;const n=Math.max(1,+x.parcelas||1),i=monthDiff(x.primeira||m,m);if(i>=0&&i<n)out.push({x,i:i+1,n,valor:+x.valorParcela||0})});
   S.contas.forEach(c=>{if(ehFatura(c)||!c.forma||!ids.includes(c.forma)||!contaAtiva(c,m))return;if(cart&&c.forma!==cart)return;out.push({x:{id:c.id,desc:c.nome,resp:c.pessoa?"familia":(!c.divisao||c.divisao==="meio")?"casal":c.divisao,conta:true,obs:"conta fixa"},i:1,n:1,valor:+c.valor||0})});
-  S.lanc.forEach(l=>{if(l.tipo!=="despesa"||l.conta)return;const n=Math.max(1,+l.parcelas||1);let k=l.cartao&&ids.includes(l.cartao)?l.cartao:null;if(!k){if(n<2)return;k="outros"}if(cart&&k!==cart)return;
+  S.lanc.forEach(l=>{if(l.tipo!=="despesa")return;if(l.conta){const ct=S.contas.find(c=>c.id===l.conta);if(!l.cartao||(ct&&ct.forma&&!ehFatura(ct)&&ids.includes(ct.forma)))return}const n=Math.max(1,+l.parcelas||1);let k=l.cartao&&ids.includes(l.cartao)?l.cartao:null;if(!k){if(n<2)return;k="outros"}if(cart&&k!==cart)return;
     const i=monthDiff(String(l.data).slice(0,7),m);if(i>=0&&i<n)out.push({x:{id:l.id,desc:l.desc,resp:respDeLanc(l),lanc:true},i:i+1,n,valor:(+l.valor||0)/n})});
   return out.sort((a,b)=>b.valor-a.valor);
 }
@@ -1323,7 +1342,7 @@ function formCartao(x,preset){
   <div class="field"><span>Cartão</span>${chips("cart",cartoesList().map(c=>[c.id,c.nome]).concat([["outros","Sem cartão"]]),x.cartao)}</div>
   <label class="field"><span>O que foi</span><input id="cDesc" required value="${esc(x.desc)}" placeholder="Ex.: Shopee, Renner"></label>
   <div class="field"><span>De quem é</span>${chips("resp",[["ruth","Ruth"],["renan","Rê"],["casal","Dos dois"]],x.resp)}</div>
-  <div class="grid2"><label class="field"><span>Classificação</span><select id="cCat"><option value="">Escolher…</option>${[...new Set(CAT_DESP.concat(CAT_CARRO))].map(c=>`<option ${c===x.cat?"selected":""}>${esc(c)}</option>`).join("")}${x.cat&&!CAT_DESP.concat(CAT_CARRO).includes(x.cat)?`<option selected>${esc(x.cat)}</option>`:""}</select></label>
+  <div class="grid2"><label class="field"><span>Classificação</span><select id="cCat"><option value="">Escolher…</option>${[...new Set(catDesp().concat(CAT_CARRO))].map(c=>`<option ${c===x.cat?"selected":""}>${esc(c)}</option>`).join("")}${x.cat&&!catDesp().concat(CAT_CARRO).includes(x.cat)?`<option selected>${esc(x.cat)}</option>`:""}</select></label>
   <label class="field"><span>Caixinha</span><select id="cCx"><option value="">Pela classificação</option>${Object.entries(CAIXAS).map(([k,t])=>`<option value="${k}" ${k===x.caixinha?"selected":""}>${esc(t)}</option>`).join("")}${CX_NOVA}</select></label></div>
   <label class="field" data-cxnova hidden><span>Nome da nova caixinha</span><input id="cCxN" maxlength="24" placeholder="Ex.: Viagem"></label>
   <div class="grid2"><label class="field"><span>Valor da parcela</span><input id="cVal" inputmode="decimal" required value="${moneyStr(x.valorParcela)}" placeholder="0,00"></label>
@@ -1331,6 +1350,7 @@ function formCartao(x,preset){
   <label class="field"><span>Primeira fatura</span><input id="cMes" type="month" required value="${esc(x.primeira)}"></label>
   <label class="field"><span>Observação (opcional)</span><input id="cObs" value="${esc(x.obs||"")}"></label>${saveBtns(novo)}</form>`,root=>{
     bindChips(root);
+    {let tc=!!x.cat;root.querySelector("#cCat").addEventListener("change",()=>{tc=true});root.querySelector("#cDesc").addEventListener("input",()=>{if(tc)return;const c=catPorDesc(val(root,"#cDesc"));if(c)root.querySelector("#cCat").value=c})}
     root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();const v=num(val(root,"#cVal"));if(!(v>0)){toast("Coloque um valor maior que zero");return}
       save("cartao",Object.assign({},x,{cartao:chipVal(root,"cart"),desc:val(root,"#cDesc").trim(),resp:chipVal(root,"resp"),valorParcela:r2(v),parcelas:+val(root,"#cParc"),primeira:val(root,"#cMes"),cat:val(root,"#cCat")||null,caixinha:cxDe(root,"#cCx","#cCxN"),obs:val(root,"#cObs").trim(),exemplo:false}));closeSheet();toast("Compra salva")});
     wireDelete(root,()=>{remove("cartao",x.id);toast("Apagada")});
@@ -1627,7 +1647,7 @@ function formCfgCogna(){
 
 /* ================= render ================= */
 function render(){
-  pendingRender=false;try{syncCaixas()}catch(e){}
+  pendingRender=false;try{syncCaixas();migrarPlataformas()}catch(e){console.error(e)}
   PRIV=lsGet("nd_ocultar",false)===true&&(st.tab==="fin"||st.tab==="cogna"||!!(st.sub&&["carro","box"].includes(st.sub.k)));
   document.body.dataset.perfil=st.perfil;
   const fam=st.tab==="familia"&&(st.casaSeg==="familia"||(st.sub&&st.sub.k==="pessoa"));document.body.dataset.area=fam?"familia":"";
@@ -1679,7 +1699,7 @@ function formLanc(l,preset){
   const carroOpts=`<option value="">Nenhum</option>`+S.carros.map(c=>`<option value="${esc(c.id)}" ${c.id===l.carroId?"selected":""}>${esc(c.nome)}${c.ativo===false?" (fora da frota)":""}</option>`).join("");
   const donoOpts=[["casal","Nós 2"],["ruth","Ruth"],["renan","Rê"]].concat(l.pessoa?[[l.pessoa,nomeDe(l.pessoa)]]:[]).concat([["outro","Outro"]]);
   const dono0=l.pessoa||(l.outro?"outro":l.dono||(l.divisao==="ruth"?"ruth":l.divisao==="renan"?"renan":"casal"));
-  const catLists=[CAT_DESP,CAT_CARRO,CAT_REC],catOutro=!!l.cat&&!catLists.some(x=>x.includes(l.cat));
+  const catLists=[catDesp(),CAT_CARRO,CAT_REC],catOutro=!!l.cat&&!catLists.some(x=>x.includes(l.cat));
   openSheet(`<h2>${novo?"Novo lançamento":"Editar lançamento"}</h2><form class="form" id="f">
     ${chips("tipo",[["despesa","Gasto"],["receita","Entrada"]],l.tipo==="receita"?"receita":"despesa")}
     <label class="field"><span>Descrição</span><input id="lDesc" required value="${esc(l.desc||"")}" placeholder="Ex.: Mercado, Combustível, Geladeira"></label>
@@ -1709,7 +1729,7 @@ function formLanc(l,preset){
       root.querySelector("[data-outro]").hidden=dono!=="outro";
       root.querySelectorAll("[data-only]").forEach(x=>x.hidden=x.dataset.only!==tipo);{const cxn=root.querySelector("[data-cxnova]");if(cxn)cxn.hidden=tipo!=="despesa"||val(root,"#lCx")!=="__nova"}
       root.querySelectorAll("[data-casal]").forEach(x=>x.hidden=!!pess||(x.dataset.only&&x.dataset.only!==tipo));
-      const cat=root.querySelector("#lCat"),cur=cat.value||(catOutro?"__outro":l.cat),list=tipo==="receita"?CAT_REC:car?CAT_CARRO:CAT_DESP;
+      const cat=root.querySelector("#lCat"),cur=cat.value||(catOutro?"__outro":l.cat),list=tipo==="receita"?CAT_REC:car?CAT_CARRO:catDesp();
       cat.innerHTML=list.map(c=>`<option ${c===cur?"selected":""}>${c}</option>`).join("")+`<option value="__outro" ${cur==="__outro"?"selected":""}>Outro (escrever)</option>`;
       const co=root.querySelector("[data-catoutro]"),coWas=co.hidden;co.hidden=cat.value!=="__outro";if(coWas&&!co.hidden&&!root.querySelector("#lCatTxt").value)setTimeout(()=>root.querySelector("#lCatTxt").focus(),30);
       root.querySelector("[data-km]").hidden=!(car&&cat.value==="Combustível");
@@ -1722,6 +1742,8 @@ function formLanc(l,preset){
       else if(tipo==="receita")t="Entradas não mexem no acerto. Servem para ver quanto entrou"+(car?" com este carro.":" no mês.");
       const pv=root.querySelector("#lPrev");pv.textContent=t;pv.hidden=!t;
     };
+    let catTocada=!novo;root.querySelector("#lCat").addEventListener("change",()=>{catTocada=true});
+    root.querySelector("#lDesc").addEventListener("input",()=>{if(catTocada)return;const c=catPorDesc(val(root,"#lDesc"));if(c){const sel=root.querySelector("#lCat");if(![...sel.options].some(o=>o.value===c||o.text===c))return;sel.value=c;upd()}});
     f.addEventListener("input",upd);f.addEventListener("change",upd);upd();
     f.addEventListener("submit",e=>{e.preventDefault();
       const tipo=chipVal(root,"tipo"),np=tipo==="despesa"?+val(root,"#lParc"):1;let v=num(val(root,"#lVal"));
