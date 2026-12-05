@@ -291,6 +291,7 @@ details summary{cursor:pointer;list-style:none}details summary::-webkit-details-
 .rbar.pista{height:8px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--fg) 14%,transparent) 0 10px,color-mix(in srgb,var(--fg) 6%,transparent) 10px 14px)}
 .rbar.pista .car{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--fg);box-shadow:0 0 0 2px var(--accent)}
 .rbar.pista s{position:absolute;right:-2px;top:-3px;width:12px;height:14px;background:conic-gradient(var(--fg) 25%,transparent 0 50%,var(--fg) 0 75%,transparent 0) 0 0/6px 7px;border-radius:2px;opacity:.8}
+.rtile.two .rx{white-space:normal;line-height:1.35}
 .rtile.ok{border-color:color-mix(in srgb,var(--pos) 55%,transparent)}
 .bklemb{display:flex;gap:8px;align-items:center;width:100%;margin-top:8px;background:none;border:1px dashed var(--line);border-radius:12px;padding:9px 12px;color:var(--muted);font-size:.84em;text-align:left}
 .bklemb svg{width:16px;height:16px;color:var(--accent);flex:none}.bklemb b{color:var(--accent)}
@@ -795,10 +796,12 @@ function resumoHoje(p){
   const falta=S.compras.filter(x=>!x.feito),urg=falta.filter(x=>x.flag).length,lendo=S.livros.filter(b=>b.status==="lendo");
   const tile=(ic,k,n,x,act,cls,bar)=>`<button class="rtile ${cls||""}" ${act}><span class="ri">${ic}</span><span class="rk">${k}</span><b class="rn">${n}</b>${bar||""}<span class="rx">${x}</span></button>`;
   const t=[tile(I.agenda||I.outros,"Hoje",hj?hj+(hj===1?" item":" itens"):"Livre",hj?"na sua agenda":"dia tranquilo",'data-act="goAg" data-v="hoje"'),
-    tile(I.fin||I.outros,"Contas na semana",cp.length?String(cp.length):"Nenhuma",cp.length?(cp.some(x=>x.atrasada)?cp.filter(x=>x.atrasada).length+" atrasada"+(cp.filter(x=>x.atrasada).length>1?"s":""):"próxima dia "+parse(cp[0].venc).getDate()):"tudo em dia",'data-act="goFin" data-seg="fechamento"',cp.some(x=>x.atrasada)?"alert":""),
-    tile(I.casa||I.outros,"Falta comprar",falta.length?String(falta.length):"Nada",urg?urg+" urgente"+(urg>1?"s":""):"na lista de compras",'data-act="goCasa"',urg?"alert":"")];
+    (()=>{const at=cp.filter(x=>x.atrasada).length,ct=cp.length?(at?at+" atrasada"+(at>1?"s":""):"próx. dia "+parse(cp[0].venc).getDate()):"em dia";
+      return tile(I.fin||I.outros,"Contas e compras",(cp.length?cp.length+" conta"+(cp.length>1?"s":""):"Contas ok"),ct+"<br>"+(falta.length?falta.length+" p/ comprar"+(urg?" ("+urg+" urg.)":""):"lista ok"),'data-act="goFin" data-seg="fechamento"',"two "+(at||urg?"alert":""))})()];
+  if(p==="ruth")t.push(tile(I.livros||I.outros,"Lendo agora",lendo.length?esc(lendo[0].titulo):"—",lendo.length>1?"+"+(lendo.length-1)+" livros":"Estante",'data-act="goMeu" data-k="livros"'));
+  else{const c=corridasHoje(),pc=Math.round(c.hoje/c.meta*100);t.push(tile(I.podio,"Volta de hoje",pc+"%",pc>=100?"bandeira quadriculada!":"da meta do dia",'data-act="goPodio"',pc>=100?"ok":""))}
   if(p==="ruth"){const ano=String(today().getFullYear()),lid=S.livros.filter(b=>b.status!=="lendo"&&b.status!=="quero"&&String(b.mes||"").startsWith(ano)).length,mt=metaLivros(ano),pc=Math.min(100,lid/mt*100);
-    t.push(tile(I.livros||I.outros,"Meta de leitura",lid+" de "+mt,lendo.length?"lendo: "+esc(lendo[0].titulo):"livros em "+ano,'data-act="goMeu" data-k="livros"',lid>=mt?"ok":"",`<span class="rbar livro"><i style="width:${pc}%"></i><em style="left:${pc}%"></em></span>`))}
+    t.push(tile(I.livros||I.outros,"Meta de leitura",lid+" de "+mt,"livros em "+ano,'data-act="goMeu" data-k="livros"',lid>=mt?"ok":"",`<span class="rbar livro"><i style="width:${pc}%"></i><em style="left:${pc}%"></em></span>`))}
   else{const m=ym(today()),[y,mm]=m.split("-").map(Number),last=new Date(y,mm,0).getDate();let ut=0;for(let d=1;d<=last;d++){const w=new Date(y,mm-1,d).getDay();if(w>0&&w<6)ut++}
     const rod=new Set(S.lanc.filter(l=>l.tipo==="receita"&&l.cat==="Corridas"&&String(l.data).startsWith(m)).map(l=>l.data)).size,pc=Math.min(100,rod/ut*100);
     t.push(tile(I.podio,"Dias rodados",rod+" de "+ut,rod>=ut?"bandeira quadriculada!":"voltas no mês",'data-act="goPodio"',rod>=ut?"ok":"",`<span class="rbar pista"><i style="width:${pc}%"></i><b class="car" style="left:${pc}%"></b><s></s></span>`))}
