@@ -1306,7 +1306,16 @@ function cartoesList(){
 function faturaDe(cid,data){
   const c=cartoesList().find(x=>x.id===cid);if(!c||!c.fecha||!data)return data?String(data).slice(0,7):ym(today());
   const [y,mm,d]=String(data).split("-").map(Number),last=new Date(y,mm,0).getDate(),f=Math.min(+c.fecha,last);
-  let add=(+c.dia||1)>(+c.fecha)?0:1;if(d>=f)add++;return addMonths(y+"-"+pad(mm),add);
+  return addMonths(y+"-"+pad(mm),d>=f?1:0);
+}
+function venceTxt(cid,m){const c=cartoesList().find(x=>x.id===cid);if(!c||!c.dia)return "";const vm=addMonths(m,(+c.dia)<(+c.fecha||0)?1:0);return pad(+c.dia)+"/"+vm.slice(5,7)}
+let _migFat=false;
+function migrarFaturas(){
+  if(_migFat||!S.config.some(x=>x.id==="seedListas1")||S.config.some(x=>x.id==="migrFat2"))return;_migFat=true;let n=0;
+  const viraMes=id=>{const c=cartoesList().find(x=>x.id===id);return c&&c.fecha&&(+c.dia)<(+c.fecha)};
+  S.lanc.forEach(l=>{if(l.fatura&&l.cartao&&viraMes(l.cartao)){const f=faturaDe(l.cartao,l.data);if(f!==l.fatura){save("lanc",Object.assign({},l,{fatura:f}));n++}}});
+  S.cartao.forEach(x=>{if(x.dataCompra&&!x.antecipacao&&viraMes(x.cartao)){const f=faturaDe(x.cartao,x.dataCompra);if(f!==x.primeira){save("cartao",Object.assign({},x,{primeira:f}));n++}}});
+  save("config",{id:"migrFat2",n,quando:hoje()});
 }
 const mesFaturaLanc=l=>l.fatura||String(l.data).slice(0,7);
 function compraNoMes(x,m){if(x.recorrente){const d=monthDiff(x.primeira||m,m);return d>=0&&(!x.fim||m<=x.fim)?{i:1,n:1}:null}const n=Math.max(1,+x.parcelas||1),i=monthDiff(x.primeira||m,m);return i>=0&&i<n?{i:i+1,n}:null}
@@ -1334,7 +1343,7 @@ function vCartoes(){
     const nx=c.sem?[]:itensCartao(addMonths(m,1),k).filter(y=>y.i===1&&!y.x.conta&&!y.x.recorrente),nxv=soma(nx);
     const comp=it.filter(y=>y.i===1&&!y.x.antecipacao).reduce((a,y)=>a+(y.x.total||y.valor),0);
     const open=!(st.cartFech||{})[k],fil=(st.cartFil||{})[k]||"",itv=fil?it.filter(y=>y.x.resp===fil):it;
-    h+=`<div class="card cartcard" style="display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:12px"><button class="plain row between" data-act="cartAbre" data-k="${esc(k)}" style="width:100%;text-align:left"><div style="min-width:0"><b style="font-size:1.1em">${esc(c.nome)}</b><div class="sub" style="font-size:.82em">${c.sem?"Boleto, pix, cartão de outra pessoa":`Cartão ${c.dono==="renan"?"do Rê":"da Ruth"} · fecha dia ${esc(c.fecha||"?")} · vence dia ${esc(c.dia||"?")}`}</div></div><div style="text-align:right"><div class="s" style="font-size:.72em">Fatura de ${MESC[+m.slice(5,7)-1]}</div><div class="v num" style="font-size:1.2em">${brl(tot)}</div><div class="s">${it.length} ite${it.length===1?"m":"ns"}</div></div></button>
+    h+=`<div class="card cartcard" style="display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:12px"><button class="plain row between" data-act="cartAbre" data-k="${esc(k)}" style="width:100%;text-align:left"><div style="min-width:0"><b style="font-size:1.1em">${esc(c.nome)}</b><div class="sub" style="font-size:.82em">${c.sem?"Boleto, pix, cartão de outra pessoa":`Cartão ${c.dono==="renan"?"do Rê":"da Ruth"} · fecha dia ${esc(c.fecha||"?")} · vence dia ${esc(c.dia||"?")}`}</div></div><div style="text-align:right"><div class="s" style="font-size:.72em">Fatura de ${MESC[+m.slice(5,7)-1]}${c.sem?"":" · vence "+venceTxt(k,m)}</div><div class="v num" style="font-size:1.2em">${brl(tot)}</div><div class="s">${it.length} ite${it.length===1?"m":"ns"}</div></div></button>
     ${nx.length?`<button class="link" data-act="mes" data-k="mes" data-d="1" style="font-size:.8em;text-align:left;margin-top:-6px">Já tem ${nx.length} compra${nx.length>1?"s":""} nova${nx.length>1?"s":""} na próxima fatura (${MESC[+addMonths(m,1).slice(5,7)-1]}): ${brl(nxv)} · ver</button>`:""}
     ${comp?`    <div class="s" style="font-size:.78em;font-style:italic;color:var(--muted);margin-top:-6px">Compras novas nesta fatura: ${brl(comp)} (valor total; na fatura entra só a parcela)</div>`:""}
     <div class="kpis">${[["ruth","Parte da Ruth",ru],["renan","Parte do Rê",re]].concat(ca?[["casal","Dos dois",ca]]:[]).map(([r,t,v])=>kpi(t,brl(v),fil===r?"filtrando ✓":"","",`data-act="cartFil" data-k="${esc(k)}" data-r="${r}" aria-pressed="${fil===r}" style="${fil===r?"outline:2px solid var(--accent);outline-offset:-2px":""}"`)).join("")}</div>
@@ -1388,7 +1397,7 @@ function formCartao(x,preset){
       root.querySelector("[data-lbl-resp]").textContent=a?"Quem antecipou":"De quem é";root.querySelector("[data-lbl-val]").textContent=a?"Valor antecipado":"Valor da parcela";root.querySelector("[data-lbl-data]").textContent=a?"Data do pagamento":"Data da compra (opcional)";root.querySelector("[data-lbl-mes]").textContent=a?"Abate da fatura":"Primeira fatura";
       const sc=root.querySelector('[data-chips="cart"] [data-v="outros"]');if(sc)sc.hidden=a;
       if(a){if(chipVal(root,"cart")==="outros"){const b=root.querySelector('[data-chips="cart"] button');b&&b.click()}if(!val(root,"#cData"))root.querySelector("#cData").value=hoje();root.querySelector("#cParc").value="1";calc()}};
-    const calc=()=>{const d=val(root,"#cData"),k=chipVal(root,"cart"),hn=root.querySelector("#cFatHint");if(!d||k==="outros"){hn.textContent="";return}const f=isAnt()?faturaDe(k,hoje()):faturaDe(k,d),c=cartoesList().find(z=>z.id===k)||{};root.querySelector("#cMes").value=f;hn.textContent=isAnt()?`Abate da fatura aberta: ${monthLabel(f)} (vence dia ${c.dia}).`:`Cai na fatura de ${monthLabel(f)} (vence dia ${c.dia}). Dá pra trocar na mão.`};
+    const calc=()=>{const d=val(root,"#cData"),k=chipVal(root,"cart"),hn=root.querySelector("#cFatHint");if(!d||k==="outros"){hn.textContent="";return}const f=isAnt()?faturaDe(k,hoje()):faturaDe(k,d),c=cartoesList().find(z=>z.id===k)||{};root.querySelector("#cMes").value=f;hn.textContent=isAnt()?`Abate da fatura aberta: ${monthLabel(f)} (vence ${venceTxt(k,f)}).`:`Cai na fatura de ${monthLabel(f)} (vence ${venceTxt(k,f)}). Dá pra trocar na mão.`};
     root.querySelector('[data-chips="cTipo"]').addEventListener("click",()=>setTimeout(tipoUpd,0));
     const recUpd=()=>{const r=!isAnt()&&chipVal(root,"cRec")==="1";root.querySelector("[data-rec]").hidden=!r;root.querySelector("[data-parc]").hidden=r||isAnt();if(r)root.querySelector("#cParc").value="1";root.querySelector("[data-lbl-mes]").textContent=isAnt()?"Abate da fatura":r?"A partir da fatura":"Primeira fatura";root.querySelector("[data-lbl-val]").textContent=isAnt()?"Valor antecipado":r?"Valor por mês":"Valor da parcela"};
     root.querySelector('[data-chips="cRec"]').addEventListener("click",()=>setTimeout(recUpd,0));root.querySelector('[data-chips="cTipo"]').addEventListener("click",()=>setTimeout(recUpd,0));setTimeout(recUpd,0);
@@ -1400,7 +1409,7 @@ function formCartao(x,preset){
         save("cartao",Object.assign({},x,{antecipacao:true,cartao:k,desc:"Antecipação "+nomeCartao(k),resp:chipVal(root,"resp"),valorParcela:r2(v),parcelas:1,primeira:val(root,"#cMes"),dataCompra:val(root,"#cData")||hoje(),cat:"Cartão",caixinha:null,obs:val(root,"#cObs").trim(),exemplo:false}));closeSheet();{const fm=val(root,"#cMes");if(fm&&fm!==st.mes){st.mes=fm;render()}}toast("Antecipação lançada");return}
       if(!val(root,"#cDesc").trim()){toast("Escreva o que foi");return}
       const rec=chipVal(root,"cRec")==="1";
-      save("cartao",Object.assign({},x,{antecipacao:false,recorrente:rec,fim:rec?(val(root,"#cFim")||null):null,cartao:chipVal(root,"cart"),desc:val(root,"#cDesc").trim(),resp:chipVal(root,"resp"),valorParcela:r2(v),parcelas:rec?1:+val(root,"#cParc"),primeira:val(root,"#cMes"),dataCompra:val(root,"#cData")||null,cat:val(root,"#cCat")||null,caixinha:cxDe(root,"#cCx","#cCxN"),obs:val(root,"#cObs").trim(),exemplo:false}));closeSheet();{const fm=val(root,"#cMes");if(fm&&fm!==st.mes){st.mes=fm;render();toast("Salva na fatura de "+monthLabel(fm)+". Mostrando essa fatura.")}else toast("Compra salva")}});
+      save("cartao",Object.assign({},x,{antecipacao:false,recorrente:rec,fim:rec?(val(root,"#cFim")||null):null,cartao:chipVal(root,"cart"),desc:val(root,"#cDesc").trim(),resp:chipVal(root,"resp"),valorParcela:r2(v),parcelas:rec?1:+val(root,"#cParc"),primeira:val(root,"#cMes"),dataCompra:val(root,"#cData")||null,cat:val(root,"#cCat")||null,caixinha:cxDe(root,"#cCx","#cCxN"),obs:val(root,"#cObs").trim(),exemplo:false}));closeSheet();{const fm=val(root,"#cMes");if(fm&&fm!==st.mes){st.mes=fm;render();toast("Salva na fatura de "+monthLabel(fm)+" (vence "+venceTxt(chipVal(root,"cart"),fm)+"). Mostrando essa fatura.")}else toast("Compra salva")}});
     wireDelete(root,()=>{remove("cartao",x.id);toast("Apagada")});
   });
 }
@@ -1695,7 +1704,7 @@ function formCfgCogna(){
 
 /* ================= render ================= */
 function render(){
-  pendingRender=false;try{syncCaixas();migrarPlataformas()}catch(e){console.error(e)}
+  pendingRender=false;try{syncCaixas();migrarPlataformas();migrarFaturas()}catch(e){console.error(e)}
   PRIV=lsGet("nd_ocultar",false)===true&&(st.tab==="fin"||st.tab==="cogna"||st.tab==="hoje"||!!(st.sub&&["carro","box"].includes(st.sub.k)));
   document.body.dataset.perfil=st.perfil;
   const fam=st.tab==="familia"&&(st.casaSeg==="familia"||(st.sub&&st.sub.k==="pessoa"));document.body.dataset.area=fam?"familia":"";
