@@ -429,6 +429,7 @@ body[data-area="familia"] .check{width:38px;height:38px}
 .cartlist{gap:5px}.cartlist .item{padding:9px 12px}.cartlist .item .t{font-size:.92em}.cartlist .item .s{font-size:.76em}.cartlist .item .v{font-size:.92em}
 .item.fech{gap:10px}.item.fech.ok .t{opacity:.6;text-decoration:line-through}
 #cFatHint:empty{display:none}
+.cartcard>*{min-width:0}.cartcard .link{white-space:normal;text-align:left}.cartcard .item{min-width:0}.cartcard .item .v{white-space:nowrap;flex:none}.cartcard .item .grow{min-width:0}
 </style>
 
 <div class="ambient" aria-hidden="true"></div>
@@ -1333,7 +1334,7 @@ function vCartoes(){
     const nx=c.sem?[]:itensCartao(addMonths(m,1),k).filter(y=>y.i===1&&!y.x.conta&&!y.x.recorrente),nxv=soma(nx);
     const comp=it.filter(y=>y.i===1&&!y.x.antecipacao).reduce((a,y)=>a+(y.x.total||y.valor),0);
     const open=!(st.cartFech||{})[k],fil=(st.cartFil||{})[k]||"",itv=fil?it.filter(y=>y.x.resp===fil):it;
-    h+=`<div class="card" style="display:grid;gap:10px;margin-bottom:12px"><button class="plain row between" data-act="cartAbre" data-k="${esc(k)}" style="width:100%;text-align:left"><div style="min-width:0"><b style="font-size:1.1em">${esc(c.nome)}</b><div class="sub" style="font-size:.82em">${c.sem?"Boleto, pix, cartão de outra pessoa":`Cartão ${c.dono==="renan"?"do Rê":"da Ruth"} · fecha dia ${esc(c.fecha||"?")} · vence dia ${esc(c.dia||"?")}`}</div></div><div style="text-align:right"><div class="s" style="font-size:.72em">Fatura de ${MESC[+m.slice(5,7)-1]}</div><div class="v num" style="font-size:1.2em">${brl(tot)}</div><div class="s">${it.length} ite${it.length===1?"m":"ns"}</div></div></button>
+    h+=`<div class="card cartcard" style="display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:12px"><button class="plain row between" data-act="cartAbre" data-k="${esc(k)}" style="width:100%;text-align:left"><div style="min-width:0"><b style="font-size:1.1em">${esc(c.nome)}</b><div class="sub" style="font-size:.82em">${c.sem?"Boleto, pix, cartão de outra pessoa":`Cartão ${c.dono==="renan"?"do Rê":"da Ruth"} · fecha dia ${esc(c.fecha||"?")} · vence dia ${esc(c.dia||"?")}`}</div></div><div style="text-align:right"><div class="s" style="font-size:.72em">Fatura de ${MESC[+m.slice(5,7)-1]}</div><div class="v num" style="font-size:1.2em">${brl(tot)}</div><div class="s">${it.length} ite${it.length===1?"m":"ns"}</div></div></button>
     ${nx.length?`<button class="link" data-act="mes" data-k="mes" data-d="1" style="font-size:.8em;text-align:left;margin-top:-6px">Já tem ${nx.length} compra${nx.length>1?"s":""} nova${nx.length>1?"s":""} na próxima fatura (${MESC[+addMonths(m,1).slice(5,7)-1]}): ${brl(nxv)} · ver</button>`:""}
     ${comp?`    <div class="s" style="font-size:.78em;font-style:italic;color:var(--muted);margin-top:-6px">Compras novas nesta fatura: ${brl(comp)} (valor total; na fatura entra só a parcela)</div>`:""}
     <div class="kpis">${[["ruth","Parte da Ruth",ru],["renan","Parte do Rê",re]].concat(ca?[["casal","Dos dois",ca]]:[]).map(([r,t,v])=>kpi(t,brl(v),fil===r?"filtrando ✓":"","",`data-act="cartFil" data-k="${esc(k)}" data-r="${r}" aria-pressed="${fil===r}" style="${fil===r?"outline:2px solid var(--accent);outline-offset:-2px":""}"`)).join("")}</div>
