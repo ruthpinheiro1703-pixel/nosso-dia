@@ -1317,6 +1317,12 @@ function migrarFaturas(){
   S.cartao.forEach(x=>{if(x.dataCompra&&!x.antecipacao&&viraMes(x.cartao)){const f=faturaDe(x.cartao,x.dataCompra);if(f!==x.primeira){save("cartao",Object.assign({},x,{primeira:f}));n++}}});
   save("config",{id:"migrFat2",n,quando:hoje()});
 }
+let _migItau=false;
+function migrarItauImport(){
+  if(_migItau||!S.config.some(x=>x.id==="seedListas1")||S.config.some(x=>x.id==="migrItau1"))return;_migItau=true;let n=0;
+  S.cartao.forEach(x=>{if(x.importado&&x.cartao==="itau"&&x.primeira&&!x.dataCompra&&!x.antecipacao){save("cartao",Object.assign({},x,{primeira:addMonths(x.primeira,-1),primeiraAntes:x.primeira}));n++}});
+  save("config",{id:"migrItau1",n,quando:hoje()});
+}
 const mesFaturaLanc=l=>l.fatura||String(l.data).slice(0,7);
 function compraNoMes(x,m){if(x.recorrente){const d=monthDiff(x.primeira||m,m);return d>=0&&(!x.fim||m<=x.fim)?{i:1,n:1}:null}const n=Math.max(1,+x.parcelas||1),i=monthDiff(x.primeira||m,m);return i>=0&&i<n?{i:i+1,n}:null}
 const nomeCartao=id=>id==="outros"?"Sem cartão (boleto, pix)":(cartoesList().find(c=>c.id===id)||{}).nome||"Cartão";
@@ -1704,7 +1710,7 @@ function formCfgCogna(){
 
 /* ================= render ================= */
 function render(){
-  pendingRender=false;try{syncCaixas();migrarPlataformas();migrarFaturas()}catch(e){console.error(e)}
+  pendingRender=false;try{syncCaixas();migrarPlataformas();migrarFaturas();migrarItauImport()}catch(e){console.error(e)}
   PRIV=lsGet("nd_ocultar",false)===true&&(st.tab==="fin"||st.tab==="cogna"||st.tab==="hoje"||!!(st.sub&&["carro","box"].includes(st.sub.k)));
   document.body.dataset.perfil=st.perfil;
   const fam=st.tab==="familia"&&(st.casaSeg==="familia"||(st.sub&&st.sub.k==="pessoa"));document.body.dataset.area=fam?"familia":"";
