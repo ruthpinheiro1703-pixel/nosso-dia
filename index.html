@@ -233,17 +233,22 @@ body[data-perfil="renan"]:not([data-area="familia"]) .fab{border-radius:14px;tra
 .empty{color:var(--muted);text-align:center;padding:20px 12px;border:1px dashed var(--line);border-radius:var(--radius)}
 .psiquote .qk{font-size:.7em;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:6px;position:relative}
 .psiquote p{font-size:1.12em!important}
-.psifil{margin:4px 0 2px;flex-wrap:wrap}
+.psifil{margin:10px 0 2px}.psifil button{flex:1 1 auto;padding-inline:8px;font-size:.84em}
+.divahead{padding-bottom:0}.divahead h1{margin:0}
+.psiend{height:96px}
+.jmini{display:block;width:100%;text-align:left;padding:8px 0}.jmini+.jmini{border-top:1px solid var(--line)}
+.jmh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px;font-size:.92em}.jmh span{color:var(--muted);font-size:.86em;white-space:nowrap}
+.jmini .tube{height:12px;border-radius:99px;background:var(--surface2);overflow:hidden;display:flex}.jmini .tube i{display:block;height:100%}
 .frhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 4px}
 .termocard{padding:16px}.termohead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
-.termonum{font-size:1.5em;font-family:var(--display);font-style:var(--display-style)}.termonum .muted{font-size:.6em}
+.termonum{font-size:1.5em;font-variant-numeric:lining-nums tabular-nums}.termonum .muted{font-size:.6em}
 .termofalta{font-size:.9em;color:var(--muted);text-align:right}.termofalta b{color:var(--text);font-size:1.15em}.termofalta.pos{color:var(--pos,#4caf7d);font-weight:700}
 .termo{display:flex;align-items:center;margin:14px 0 10px}
 .termo .bulb{--p:0;width:30px;height:30px;border-radius:50%;flex:none;background:var(--a-estagio);box-shadow:0 0 0 4px var(--surface2);position:relative;z-index:1}
 .termo .tube{flex:1;height:16px;margin-left:-8px;border-radius:0 99px 99px 0;background:var(--surface2);overflow:hidden;display:flex;padding-left:8px}
 .termo .tube i{display:block;height:100%;transition:width .4s}
-.termoleg{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:.78em;color:var(--muted)}
-.termoleg span{display:flex;align-items:center;gap:6px;min-width:0}.termoleg i{width:9px;height:9px;border-radius:3px;flex:none}.termoleg b{color:var(--text);margin-left:auto}
+.termoleg{display:grid;grid-template-columns:1fr;gap:6px;font-size:.84em;color:var(--muted);padding-top:4px;border-top:1px solid var(--line);padding-top:10px}
+.termoleg span{display:flex;align-items:center;gap:8px;min-width:0}.termoleg i{width:9px;height:9px;border-radius:3px;flex:none}.termoleg b{color:var(--text);margin-left:auto}
 .ritmo{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface2);font-size:.86em;line-height:1.4}
 .ritmo.warn{border-left:3px solid var(--a-faculdade);margin:0 0 8px}
 .fui{flex:none;min-width:58px;padding:8px 12px;border-radius:999px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-weight:800;font-size:.86em}
@@ -1132,7 +1137,17 @@ const FRASES_PSI=[
  ["Supervisão","Levar casos à supervisão não é sinal de insegurança, é parte da formação e do cuidado ético com o paciente.","Formação","Todas"],
  ["Sigilo","O sigilo protege o paciente e a relação terapêutica. Registros só com iniciais ou códigos.","Código de Ética","Todas"],
 ];
-function frasePsiDia(d){return fraseDia(FRASES_PSI,d,3)}
+/* frases de livros: só citações conferidas */
+const CITAS_PSI=[
+ ["Os homens não se perturbam pelas coisas, mas pelas opiniões que têm delas.","Epicteto, Manual · citado por Beck e Ellis na base da TCC"],
+ ["Quem olha para fora sonha; quem olha para dentro desperta.","Carl Jung · carta a Fanny Bowditch, 1916"],
+ ["Tudo o que nos irrita nos outros pode nos levar a uma compreensão de nós mesmos.","Carl Jung · Memórias, sonhos, reflexões"],
+ ["É no brincar, e somente no brincar, que o indivíduo, criança ou adulto, pode ser criativo e usar toda a sua personalidade.","Donald Winnicott · O brincar e a realidade"],
+ ["Não existe tal coisa como um bebê.","Donald Winnicott · sobre o par bebê e quem cuida"],
+ ["O ego não é senhor em sua própria casa.","Sigmund Freud · Uma dificuldade da psicanálise"]
+];
+function frasePsiDia(d){const y=d.getFullYear(),doy=Math.floor((d-new Date(y,0,0))/864e5);if(doy%3===2){const c=fraseDia(CITAS_PSI,new Date(y,0,Math.floor(doy/3)),4);return {cita:true,t:c[0],by:c[1]}}const f=fraseDia(FRASES_PSI,d,3);return {cita:false,k:f[0],t:f[1],by:f[2]+" · "+f[3]}}
+const nomeR=n=>String(n||"").replace(/\s(\d{1,2})$/,(m,x)=>" "+roman(+x));
 /* ===== Psi por frente (Clínico · Psicossocial 2 · Online) ===== */
 const COMPS_PAD=[["relatorio","Relatório final","relatorio"],["neap","Mostra NEAP","comp"],["caso","Estudo de caso","comp"],["casosobr","Estudos de caso obrigatórios","comp"],["palpres","Palestra presencial","comp"],["palon","Palestra online","comp"]];
 const compsPad=()=>COMPS_PAD.map(([id,t,g])=>({id,t,h:0,g}));
@@ -1145,7 +1160,7 @@ function seedPsi(){
 }
 const frentes=()=>psiT("estagio").filter(x=>x.frente).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
 const supDe=e=>S.psi.find(x=>x.id==="sup-"+e.id)||psiT("superv").find(x=>x.estagio===e.id)||null;
-const nomeFrente=id=>id==="online"?"Online":((S.psi.find(x=>x.id===id)||{}).nome||"");
+const nomeFrente=id=>id==="online"?"Online":nomeR((S.psi.find(x=>x.id===id)||{}).nome||"");
 const durH=(x,pad)=>{const a=minDe(x&&x.hora),b=minDe(x&&x.horaFim);return +(x&&x.horasIda)||(b>a?(b-a)/60:pad)};
 /* sincroniza com a agenda só entre início e fim do estágio */
 function syncFrente(e){
@@ -1175,13 +1190,13 @@ const CATC={estagio:"var(--a-estagio)",superv:"var(--a-supervisao)",relatorio:"v
 function termo(e,r){
   const meta=+e.meta||100,pct=Math.min(100,r.total/meta*100),falta=Math.max(0,meta-r.total);
   const seg=["estagio","superv","relatorio","comp"].map(k=>`<i style="width:${Math.min(100,r[k]/meta*100).toFixed(2)}%;background:${CATC[k]}"></i>`).join("");
-  return `<div class="card termocard"><div class="termohead"><div><div class="eyebrow" style="margin:0">Termômetro de horas</div><b class="num termonum">${fmtH(r.total)} <span class="muted">de ${meta}h</span></b></div><div class="termofalta ${falta?"":"pos"}">${falta?"faltam <b class=\"num\">"+fmtH(falta)+"</b>":"meta batida ✓"}</div></div>
+  return `<div class="card termocard"><div class="termohead"><div><div class="eyebrow" style="margin:0">Jornada</div><b class="num termonum">${fmtH(r.total)} <span class="muted">de ${meta}h</span></b></div><div class="termofalta ${falta?"":"pos"}">${falta?"faltam <b class=\"num\">"+fmtH(falta)+"</b>":"meta batida ✓"}</div></div>
   <div class="termo"><span class="bulb" style="--p:${pct.toFixed(1)}"></span><div class="tube">${seg}</div></div>
-  <div class="termoleg">${["estagio","superv","relatorio","comp"].map(k=>`<span><i style="background:${CATC[k]}"></i>${CATN[k]} <b class="num">${fmtH(r[k])}</b></span>`).join("")}</div></div>`;
+  <div class="termoleg">${["estagio","superv","relatorio","comp"].map(k=>`<span><i style="background:${CATC[k]}"></i>${CATN[k]}<b class="num">${fmtH(r[k])}</b></span>`).join("")}</div></div>`;
 }
 function vPsiFrente(e){
   const h0=hoje(),r=horasFrente(e),meta=+e.meta||100,falta=Math.max(0,meta-r.total),s=supDe(e);
-  let h=`<div class="frhead"><div style="min-width:0"><h2 style="margin:0">${esc(e.nome)}</h2><div class="sub" style="font-size:.86em">${esc(e.desc||"")}${e.local?" · "+esc(e.local):""}</div></div><button class="btn ghost sm" data-act="psiFrE" data-id="${esc(e.id)}">Configurar</button></div>`;
+  let h=`<div class="frhead"><div style="min-width:0"><h2 style="margin:0">${esc(nomeR(e.nome))}</h2><div class="sub" style="font-size:.86em">${esc(e.desc||"")}${e.local?" · "+esc(e.local):""}</div></div><button class="btn ghost sm" data-act="psiFrE" data-id="${esc(e.id)}">Configurar</button></div>`;
   h+=`<section class="blk">${termo(e,r)}`;
   /* ritmo */
   if(!e.inicio){h+=`<div class="ritmo">Quando souber o início e o fim do estágio, toque em <b>Configurar</b>. Aí estágio e supervisão entram na agenda com o Rê só nesse período, e eu calculo o seu ritmo.</div>`}
@@ -1271,22 +1286,23 @@ function syncRotina(x,area){
 function vPsi(){
   seedPsi();
   const fs=frentes(),fil=st.psiFil||"est-clinico",d=today(),f=frasePsiDia(d);
-  let h=`<div class="hello"><div class="eyebrow">Psicologia</div><h1>Psi</h1></div>
-  <section class="blk"><div class="quote psiquote"><div class="qk">Conceito do dia · ${esc(f[0])}</div><p>${esc(f[1])}</p><div class="by">❦ ${esc(f[2])} · ${esc(f[3])}</div></div></section>
-  <div class="chips psifil" role="group" aria-label="Filtro">${fs.map(e=>[e.id,e.nome]).concat([["online","Online"],["tudo","Tudo"]]).map(([k,t])=>{let x="";if(k!=="online"&&k!=="tudo"){const e=fs.find(y=>y.id===k),r=horasFrente(e);x=` · ${fmtH(r.total)}/${+e.meta||100}h`}return `<button data-act="psiFil" data-k="${esc(k)}" aria-pressed="${fil===k}">${esc(t)}${x}</button>`}).join("")}</div>`;
-  if(fil==="online")return h+vPsiOnline();
-  const fe=fs.find(e=>e.id===fil);if(fe)return h+vPsiFrente(fe);
-  if(fil!=="tudo"&&fs.length)return h+vPsiFrente(fs[0]);
-  return h+vPsiTudo();
+  let h=`<div class="hello divahead"><h1>Divã da Ruth</h1></div>
+  <section class="blk" style="margin-top:6px"><div class="quote psiquote"><div class="qk">${f.cita?"Frase do dia":"Conceito do dia · "+esc(f.k)}</div><p>${f.cita?"“"+esc(f.t)+"”":esc(f.t)}</p><div class="by">❦ ${esc(f.by)}</div></div></section>
+  <div class="seg psifil" role="group" aria-label="Filtro">${fs.map(e=>[e.id,nomeR(e.nome)]).concat([["online","Online"],["tudo","Tudo"]]).map(([k,t])=>`<button data-act="psiFil" data-k="${esc(k)}" aria-pressed="${fil===k}">${esc(t)}</button>`).join("")}</div>`;
+  const fim='<div class="psiend"></div>';
+  if(fil==="online")return h+vPsiOnline()+fim;
+  const fe=fs.find(e=>e.id===fil);if(fe)return h+vPsiFrente(fe)+fim;
+  if(fil!=="tudo"&&fs.length)return h+vPsiFrente(fs[0])+fim;
+  return h+(fs.length?`<section class="blk"><div class="card termocard"><div class="eyebrow" style="margin:0 0 10px">Jornada</div>${fs.map(e=>{const r=horasFrente(e),meta=+e.meta||100,falta=Math.max(0,meta-r.total);return `<button class="plain jmini" data-act="psiFil" data-k="${esc(e.id)}"><div class="jmh"><b>${esc(nomeR(e.nome))}</b><span class="num">${fmtH(r.total)} de ${meta}h · ${falta?"faltam "+fmtH(falta):"meta batida ✓"}</span></div><div class="tube">${["estagio","superv","relatorio","comp"].map(k=>`<i style="width:${Math.min(100,r[k]/meta*100).toFixed(2)}%;background:${CATC[k]}"></i>`).join("")}</div></button>`}).join("")}</div></section>`:"")+vPsiTudo()+fim;
 }
 function vPsiTudo(){
   const g=st.psiSeg||"estagios",segs=[["estagios","Estágios"],["superv","Supervisão"],["diario","Diário"],["entregas","Provas"]];
-  let h=`<p class="sub" style="margin:4px 0 8px">Estágios, supervisão, atendimentos e provas.</p>
+  let h=`<p class="sub" style="margin:14px 0 8px">Estágios, supervisão, atendimentos e provas.</p>
   <div class="seg seg4" role="group" aria-label="Partes da Psi">${segs.map(([k,t])=>`<button data-act="psiSeg" data-k="${k}" aria-pressed="${g===k}">${t}</button>`).join("")}</div>`;
   if(g==="estagios"){
     const es=psiT("estagio");
     h+=`<section class="blk"><div class="blkhead"><h2>Meus estágios</h2><button class="link" data-act="m" data-m="psiEst">Adicionar</button></div>
-    ${es.length?`<div class="list">${es.map(e=>{const pd=proxDia(e.dias);return `<button class="item" data-act="psiEst" data-id="${esc(e.id)}"><div class="psico">${I.psi}</div><div class="grow" style="min-width:0"><div class="t">${esc(e.nome||"Estágio")}</div><div class="s">${esc([e.local,diasTxt(e.dias),e.hora?e.hora+(e.horaFim?"–"+e.horaFim:""):""].filter(Boolean).join(" · "))}</div>${pd?`<div class="s" style="color:var(--accent)">Próximo: ${pd===hoje()?"hoje":DIAS[parse(pd).getDay()]+", "+parse(pd).getDate()}</div>`:""}</div></button>`}).join("")}</div>`:'<div class="empty">Cadastre cada estágio com local, dias e horário. Ele aparece sozinho na Agenda.</div>'}</section>`;
+    ${es.length?`<div class="list">${es.map(e=>{const pd=proxDia(e.dias);return `<button class="item" data-act="psiEst" data-id="${esc(e.id)}"><div class="psico">${I.psi}</div><div class="grow" style="min-width:0"><div class="t">${esc(nomeR(e.nome)||"Estágio")}</div><div class="s">${esc([e.local,diasTxt(e.dias),e.hora?e.hora+(e.horaFim?"–"+e.horaFim:""):""].filter(Boolean).join(" · "))}</div>${pd?`<div class="s" style="color:var(--accent)">Próximo: ${pd===hoje()?"hoje":DIAS[parse(pd).getDay()]+", "+parse(pd).getDate()}</div>`:""}</div></button>`}).join("")}</div>`:'<div class="empty">Cadastre cada estágio com local, dias e horário. Ele aparece sozinho na Agenda.</div>'}</section>`;
     const v=vEstagio(),i=v.indexOf("<section");h+=i>=0?v.slice(i):"";
   }else if(g==="superv"){
     const sv=psiT("superv"),pauta=psiT("pauta").sort((a,b)=>(a.feito?1:0)-(b.feito?1:0)||String(b.criado||"").localeCompare(String(a.criado||"")));
