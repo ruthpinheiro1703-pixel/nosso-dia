@@ -387,7 +387,9 @@ body[data-perfil="renan"]:not([data-area="familia"]) .btn{text-transform:upperca
 .field{display:grid;gap:5px;min-width:0}
 .field>span{font-size:.8em;font-weight:700;color:var(--muted)}
 .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;font-size:16px;min-width:0}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid2>*{min-width:0}
+input[type=date],input[type=month],input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;min-height:48px;text-align:left;color:var(--text)}
+input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 12px;font-weight:700;font-size:.84em;color:var(--muted)}
 .chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -1737,8 +1739,10 @@ function formCartao(x,preset){
   <div class="grid2" data-cmp><label class="field"><span>Classificação</span><select id="cCat"><option value="">Escolher…</option>${[...new Set(catDesp().concat(CAT_CARRO))].map(c=>`<option ${c===x.cat?"selected":""}>${esc(c)}</option>`).join("")}${x.cat&&!catDesp().concat(CAT_CARRO).includes(x.cat)?`<option selected>${esc(x.cat)}</option>`:""}</select></label>
   <label class="field"><span>Caixinha</span><select id="cCx"><option value="">Pela classificação</option>${Object.entries(CAIXAS).map(([k,t])=>`<option value="${k}" ${k===x.caixinha?"selected":""}>${esc(t)}</option>`).join("")}${CX_NOVA}</select></label></div>
   <label class="field" data-cxnova hidden><span>Nome da nova caixinha</span><input id="cCxN" maxlength="24" placeholder="Ex.: Viagem"></label>
-  <div class="grid2"><label class="field"><span data-lbl-val>${ant0?"Valor antecipado":"Valor da parcela"}</span><input id="cVal" inputmode="decimal" required value="${moneyStr(x.valorParcela)}" placeholder="0,00"></label>
-  <label class="field" data-cmp data-parc><span>Parcelas</span><select id="cParc">${Array.from({length:24},(_,i)=>`<option value="${i+1}" ${i+1===n?"selected":""}>${i===0?"À vista":(i+1)+"x"}</option>`).join("")}</select></label></div>
+  <div class="grid2" data-cmp data-tot><label class="field"><span>Valor total</span><input id="cTot" inputmode="decimal" value="${x.valorParcela?moneyStr(x.valorTotal||r2(num(x.valorParcela)*n)):""}" placeholder="0,00"></label>
+  <label class="field" data-parc><span>Parcelas</span><select id="cParc">${Array.from({length:24},(_,i)=>`<option value="${i+1}" ${i+1===n?"selected":""}>${i===0?"À vista":(i+1)+"x"}</option>`).join("")}</select></label></div>
+  <label class="field"><span data-lbl-val>${ant0?"Valor antecipado":"Valor da parcela"}</span><input id="cVal" inputmode="decimal" required value="${moneyStr(x.valorParcela)}" placeholder="0,00"></label>
+  <p class="hint" data-cmp data-tothint style="margin-top:-4px">Preencha o total <b>ou</b> a parcela: o outro se calcula sozinho.</p>
   <div class="grid2"><label class="field"><span data-lbl-data>${ant0?"Data do pagamento":"Data da compra (opcional)"}</span><input id="cData" type="date" value="${esc(x.dataCompra||"")}"></label>
   <label class="field"><span data-lbl-mes>Primeira fatura</span><input id="cMes" type="month" required value="${esc(x.primeira)}"></label></div>
   <p class="hint" id="cFatHint" style="margin-top:-4px"></p>
@@ -1746,6 +1750,13 @@ function formCartao(x,preset){
   <label class="field" data-rec hidden><span>Último mês (opcional, deixe vazio se continua)</span><input id="cFim" type="month" value="${esc(x.fim||"")}"></label>
   <label class="field"><span>Observação (opcional)</span><input id="cObs" value="${esc(x.obs||"")}"></label>${saveBtns(novo)}</form>`,root=>{
     bindChips(root);
+    {let ult=x.valorTotal?"tot":"parc";const T=root.querySelector("#cTot"),V=root.querySelector("#cVal"),P=root.querySelector("#cParc");
+     const nP=()=>+P.value||1;
+     const deTot=()=>{const t=num(T.value);V.value=t>0?moneyStr(r2(t/nP())):""};
+     const deParc=()=>{const v=num(V.value);T.value=v>0?moneyStr(r2(v*nP())):""};
+     T.addEventListener("input",()=>{ult="tot";deTot()});V.addEventListener("input",()=>{ult="parc";deParc()});
+     P.addEventListener("change",()=>{ult==="tot"?deTot():deParc()});
+     root._ultVal=()=>ult;}
     const isAnt=()=>chipVal(root,"cTipo")==="antecipacao";
     const tipoUpd=()=>{const a=isAnt();root.querySelectorAll("[data-cmp]").forEach(e=>e.hidden=a);root.querySelector("[data-ant]").hidden=!a;
       root.querySelector("[data-lbl-resp]").textContent=a?"Quem antecipou":"De quem é";root.querySelector("[data-lbl-val]").textContent=a?"Valor antecipado":"Valor da parcela";root.querySelector("[data-lbl-data]").textContent=a?"Data do pagamento":"Data da compra (opcional)";root.querySelector("[data-lbl-mes]").textContent=a?"Abate da fatura":"Primeira fatura";
@@ -1753,7 +1764,7 @@ function formCartao(x,preset){
       if(a){if(chipVal(root,"cart")==="outros"){const b=root.querySelector('[data-chips="cart"] button');b&&b.click()}if(!val(root,"#cData"))root.querySelector("#cData").value=hoje();root.querySelector("#cParc").value="1";calc()}};
     const calc=()=>{const d=val(root,"#cData"),k=chipVal(root,"cart"),hn=root.querySelector("#cFatHint");if(!d||k==="outros"){hn.textContent="";return}const f=isAnt()?faturaDe(k,hoje()):faturaDe(k,d),c=cartoesList().find(z=>z.id===k)||{};root.querySelector("#cMes").value=f;hn.textContent=isAnt()?`Abate da fatura aberta: ${monthLabel(f)} (vence ${venceTxt(k,f)}).`:`Cai na fatura de ${monthLabel(f)} (vence ${venceTxt(k,f)}). Dá pra trocar na mão.`};
     root.querySelector('[data-chips="cTipo"]').addEventListener("click",()=>setTimeout(tipoUpd,0));
-    const recUpd=()=>{const r=!isAnt()&&chipVal(root,"cRec")==="1";root.querySelector("[data-rec]").hidden=!r;root.querySelector("[data-parc]").hidden=r||isAnt();if(r)root.querySelector("#cParc").value="1";root.querySelector("[data-lbl-mes]").textContent=isAnt()?"Abate da fatura":r?"A partir da fatura":"Primeira fatura";root.querySelector("[data-lbl-val]").textContent=isAnt()?"Valor antecipado":r?"Valor por mês":"Valor da parcela"};
+    const recUpd=()=>{const r=!isAnt()&&chipVal(root,"cRec")==="1";root.querySelector("[data-rec]").hidden=!r;root.querySelector("[data-tot]").hidden=r||isAnt();root.querySelector("[data-tothint]").hidden=r||isAnt();if(r)root.querySelector("#cParc").value="1";root.querySelector("[data-lbl-mes]").textContent=isAnt()?"Abate da fatura":r?"A partir da fatura":"Primeira fatura";root.querySelector("[data-lbl-val]").textContent=isAnt()?"Valor antecipado":r?"Valor por mês":"Valor da parcela"};
     root.querySelector('[data-chips="cRec"]').addEventListener("click",()=>setTimeout(recUpd,0));root.querySelector('[data-chips="cTipo"]').addEventListener("click",()=>setTimeout(recUpd,0));setTimeout(recUpd,0);
     {
      root.querySelector("#cData").addEventListener("change",calc);root.querySelector('[data-chips="cart"]').addEventListener("click",()=>setTimeout(calc,0));if(x.dataCompra&&!ant0)calc();tipoUpd()}
@@ -1763,7 +1774,7 @@ function formCartao(x,preset){
         save("cartao",Object.assign({},x,{antecipacao:true,cartao:k,desc:"Antecipação "+nomeCartao(k),resp:chipVal(root,"resp"),valorParcela:r2(v),parcelas:1,primeira:val(root,"#cMes"),dataCompra:val(root,"#cData")||hoje(),cat:"Cartão",caixinha:null,obs:val(root,"#cObs").trim(),exemplo:false}));closeSheet();{const fm=val(root,"#cMes");if(fm&&fm!==st.mes){st.mes=fm;render()}}toast("Antecipação lançada");return}
       if(!val(root,"#cDesc").trim()){toast("Escreva o que foi");return}
       const rec=chipVal(root,"cRec")==="1";
-      save("cartao",Object.assign({},x,{antecipacao:false,recorrente:rec,fim:rec?(val(root,"#cFim")||null):null,cartao:chipVal(root,"cart"),desc:val(root,"#cDesc").trim(),resp:chipVal(root,"resp"),valorParcela:r2(v),parcelas:rec?1:+val(root,"#cParc"),primeira:val(root,"#cMes"),dataCompra:val(root,"#cData")||null,cat:val(root,"#cCat")||null,caixinha:cxDe(root,"#cCx","#cCxN"),obs:val(root,"#cObs").trim(),exemplo:false}));closeSheet();{const fm=val(root,"#cMes");if(fm&&fm!==st.mes){st.mes=fm;render();toast("Salva na fatura de "+monthLabel(fm)+" (vence "+venceTxt(chipVal(root,"cart"),fm)+"). Mostrando essa fatura.")}else toast("Compra salva")}});
+      save("cartao",Object.assign({},x,{antecipacao:false,recorrente:rec,fim:rec?(val(root,"#cFim")||null):null,cartao:chipVal(root,"cart"),desc:val(root,"#cDesc").trim(),resp:chipVal(root,"resp"),valorParcela:r2(v),valorTotal:!rec&&root._ultVal()==="tot"&&num(val(root,"#cTot"))>0?r2(num(val(root,"#cTot"))):null,parcelas:rec?1:+val(root,"#cParc"),primeira:val(root,"#cMes"),dataCompra:val(root,"#cData")||null,cat:val(root,"#cCat")||null,caixinha:cxDe(root,"#cCx","#cCxN"),obs:val(root,"#cObs").trim(),exemplo:false}));closeSheet();{const fm=val(root,"#cMes");if(fm&&fm!==st.mes){st.mes=fm;render();toast("Salva na fatura de "+monthLabel(fm)+" (vence "+venceTxt(chipVal(root,"cart"),fm)+"). Mostrando essa fatura.")}else toast("Compra salva")}});
     wireDelete(root,()=>{remove("cartao",x.id);toast("Apagada")});
   });
 }
