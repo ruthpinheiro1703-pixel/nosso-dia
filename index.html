@@ -231,6 +231,31 @@ body[data-perfil="renan"]:not([data-area="familia"]) .fab{border-radius:14px;tra
 .check.on{background:var(--accent)}
 .check svg{width:16px;height:16px}
 .empty{color:var(--muted);text-align:center;padding:20px 12px;border:1px dashed var(--line);border-radius:var(--radius)}
+.psiquote .qk{font-size:.7em;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:6px;position:relative}
+.psiquote p{font-size:1.12em!important}
+.psifil{margin:4px 0 2px;flex-wrap:wrap}
+.frhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 4px}
+.termocard{padding:16px}.termohead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.termonum{font-size:1.5em;font-family:var(--display);font-style:var(--display-style)}.termonum .muted{font-size:.6em}
+.termofalta{font-size:.9em;color:var(--muted);text-align:right}.termofalta b{color:var(--text);font-size:1.15em}.termofalta.pos{color:var(--pos,#4caf7d);font-weight:700}
+.termo{display:flex;align-items:center;margin:14px 0 10px}
+.termo .bulb{--p:0;width:30px;height:30px;border-radius:50%;flex:none;background:var(--a-estagio);box-shadow:0 0 0 4px var(--surface2);position:relative;z-index:1}
+.termo .tube{flex:1;height:16px;margin-left:-8px;border-radius:0 99px 99px 0;background:var(--surface2);overflow:hidden;display:flex;padding-left:8px}
+.termo .tube i{display:block;height:100%;transition:width .4s}
+.termoleg{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:.78em;color:var(--muted)}
+.termoleg span{display:flex;align-items:center;gap:6px;min-width:0}.termoleg i{width:9px;height:9px;border-radius:3px;flex:none}.termoleg b{color:var(--text);margin-left:auto}
+.ritmo{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface2);font-size:.86em;line-height:1.4}
+.ritmo.warn{border-left:3px solid var(--a-faculdade);margin:0 0 8px}
+.fui{flex:none;min-width:58px;padding:8px 12px;border-radius:999px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-weight:800;font-size:.86em}
+.fui.on{background:var(--accent);color:var(--bg,#111)}
+.idarow.on .t{color:var(--muted)}
+.qbtn{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:var(--text);font-weight:800}
+.item.critica{border-left:3px solid var(--a-faculdade)}
+.critpill{background:color-mix(in srgb,var(--a-faculdade) 22%,transparent);color:var(--a-faculdade)}
+.fsub{font-size:.95em;margin:14px 0 2px;color:var(--accent)}
+.comped{display:grid;grid-template-columns:minmax(0,1fr) 56px 104px 32px;gap:6px;margin-bottom:6px;align-items:center}
+.comped input,.comped select{min-width:0;width:100%;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:9px 8px;font-size:16px}.comped .del{width:32px;height:32px;background:var(--surface2);border-radius:10px}
+.ckline{display:flex;gap:8px;align-items:center;font-size:.88em}
 .ring{--p:0;width:92px;height:92px;border-radius:50%;flex:none;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface2) 0);display:grid;place-items:center}
 .ring>div{width:72px;height:72px;border-radius:50%;background:var(--surface);display:grid;place-items:center;text-align:center;line-height:1.05}
 .ring b{font-size:1.15em}
@@ -682,7 +707,7 @@ let pendingRender=false;
 const sheetOpen=()=>!!$("#sheetRoot").firstChild;
 
 /* ================= estado de tela ================= */
-const st={psiSeg:lsGet("nd_psiSeg","estagios"),meuSeg:lsGet("nd_meuSeg","livros"),editLista:false,casaSeg:"compras",lista:"mercado",cartAberto:null,anoLivros:String(today().getFullYear()),perfil:lsGet("nd_perfil","ruth"),tab:"hoje",sub:null,finSeg:"geral",mes:ym(today()),agView:"hoje",agDia:hoje(),calMes:ym(today()),filtro:lsGet("nd_filtro",null),pSeg:"contas"};
+const st={psiFil:lsGet("nd_psiFil","est-clinico"),psiSeg:lsGet("nd_psiSeg","estagios"),meuSeg:lsGet("nd_meuSeg","livros"),editLista:false,casaSeg:"compras",lista:"mercado",cartAberto:null,anoLivros:String(today().getFullYear()),perfil:lsGet("nd_perfil","ruth"),tab:"hoje",sub:null,finSeg:"geral",mes:ym(today()),agView:"hoje",agDia:hoje(),calMes:ym(today()),filtro:lsGet("nd_filtro",null),pSeg:"contas"};
 if(!["ruth","renan"].includes(st.perfil))st.perfil="ruth";
 const me=()=>st.perfil;
 function fotoDe(q){const p=S.perfis.find(x=>x.id===q);if(p&&typeof p.foto==="string"&&p.foto.startsWith("data:image/"))return p.foto;return p&&p.fotoId&&/^[0-9a-f]{32}$/.test(p.fotoId)?"/_blob/"+p.fotoId:""}
@@ -1052,18 +1077,211 @@ function vAgenda(){
 /* ================= ESTÁGIO ================= */
 
 /* ================= PSI ================= */
+const FRASES_PSI=[
+ ["Modelo cognitivo","Não é a situação em si que define o que sentimos, e sim a interpretação que fazemos dela. Mudar o olhar muda a emoção.","Aaron Beck","TCC"],
+ ["Pensamentos automáticos","São frases rápidas que surgem sozinhas na mente e parecem verdade absoluta. O primeiro passo é perceber que são hipóteses, não fatos.","Aaron Beck","TCC"],
+ ["Tríade cognitiva","Na depressão, a pessoa tende a ver de forma negativa a si mesma, o mundo e o futuro. Beck chamou esse trio de tríade cognitiva.","Aaron Beck","TCC"],
+ ["Crenças centrais","São as ideias mais profundas sobre si, os outros e o mundo, formadas cedo na vida. Costumam girar em torno de desamparo, desamor ou desvalor.","Judith Beck","TCC"],
+ ["Crenças intermediárias","Regras, atitudes e pressupostos do tipo \"se eu..., então...\" que ligam as crenças centrais aos pensamentos automáticos.","Judith Beck","TCC"],
+ ["Conceitualização de caso","O mapa do paciente: história, crenças, estratégias compensatórias e situações-gatilho, organizados para guiar a terapia.","Judith Beck","TCC"],
+ ["Empirismo colaborativo","Terapeuta e paciente investigam juntos, como dois cientistas, testando os pensamentos com evidências.","Aaron Beck","TCC"],
+ ["Descoberta guiada","Em vez de dar respostas, o terapeuta faz perguntas que ajudam o paciente a chegar às próprias conclusões. Também chamada de questionamento socrático.","Aaron Beck","TCC"],
+ ["Distorções cognitivas","Erros sistemáticos de pensamento, como catastrofizar, ler mentes, pensar em tudo ou nada e personalizar.","Aaron Beck","TCC"],
+ ["Registro de pensamentos","Anotar situação, pensamento, emoção e uma resposta alternativa é uma das tarefas de casa mais clássicas da TCC.","Judith Beck","TCC"],
+ ["Estrutura da sessão","Checar o humor, fazer a ponte com a sessão anterior, definir a agenda, trabalhar os itens, resumir e combinar a tarefa de casa.","Judith Beck","TCC"],
+ ["Psicoeducação","Explicar ao paciente como funciona o modelo cognitivo e o seu problema faz dele um participante ativo do tratamento.","Judith Beck","TCC"],
+ ["Ativação comportamental","Agendar atividades prazerosas e de domínio ajuda a quebrar o ciclo da inatividade na depressão.","Aaron Beck","TCC"],
+ ["Experimento comportamental","Testar uma crença na prática, como um experimento, costuma convencer mais do que qualquer argumento.","Aaron Beck","TCC"],
+ ["Seta descendente","Perguntar \"e se isso fosse verdade, o que significaria?\" várias vezes ajuda a chegar da superfície até a crença central.","Judith Beck","TCC"],
+ ["Modelo ABC","A: acontecimento ativador. B: crença sobre ele. C: consequência emocional. Não é o A que causa o C, é o B.","Albert Ellis","TREC"],
+ ["Crenças irracionais","Exigências rígidas como \"eu tenho que\" e \"eu devo\" alimentam sofrimento. Ellis propunha trocá-las por preferências flexíveis.","Albert Ellis","TREC"],
+ ["Aceitação incondicional","Aceitar a si mesmo como ser humano falível, sem condicionar o próprio valor ao desempenho.","Albert Ellis","TREC"],
+ ["Esquemas iniciais desadaptativos","Padrões amplos formados na infância quando necessidades emocionais básicas não foram atendidas. Base da Terapia do Esquema.","Jeffrey Young","Terapia do Esquema"],
+ ["Mindfulness na terapia","Observar pensamentos sem julgar e sem se fundir a eles. É a base das terapias cognitivas de terceira onda.","Terceira onda","TCC"],
+ ["Inconsciente coletivo","Além do inconsciente pessoal, Jung propôs uma camada comum à humanidade, onde vivem os arquétipos.","Carl Jung","Psicologia analítica"],
+ ["Arquétipos","Padrões universais, como a Mãe, o Herói e o Sábio, que aparecem em mitos, sonhos e histórias de todas as culturas.","Carl Jung","Psicologia analítica"],
+ ["Sombra","Aquilo que não aceitamos em nós e tendemos a projetar nos outros. Integrar a sombra é parte do amadurecimento.","Carl Jung","Psicologia analítica"],
+ ["Persona","A máscara social que usamos para nos adaptar ao mundo. O problema não é tê-la, é confundir-se com ela.","Carl Jung","Psicologia analítica"],
+ ["Individuação","O processo de vida de tornar-se quem se é, integrando partes conscientes e inconscientes da personalidade.","Carl Jung","Psicologia analítica"],
+ ["Anima e animus","Imagens do outro polo dentro de cada pessoa, que fazem a ponte com o inconsciente.","Carl Jung","Psicologia analítica"],
+ ["Tipos psicológicos","Jung descreveu as atitudes introversão e extroversão e as funções pensamento, sentimento, sensação e intuição.","Carl Jung","Psicologia analítica"],
+ ["Sincronicidade","Coincidências significativas, ligadas pelo sentido e não por causa e efeito.","Carl Jung","Psicologia analítica"],
+ ["Mãe suficientemente boa","Não a mãe perfeita, mas a que se adapta bem no início e, aos poucos, falha na medida certa para o bebê crescer.","Donald Winnicott","Psicanálise"],
+ ["Holding","O sustentar físico e emocional que dá ao bebê a sensação de continuidade de existir. Na clínica, é o setting que acolhe.","Donald Winnicott","Psicanálise"],
+ ["Objeto transicional","O paninho ou ursinho que fica entre o eu e o mundo, ajudando a criança a lidar com a separação.","Donald Winnicott","Psicanálise"],
+ ["Espaço potencial","A área intermediária entre o mundo interno e o externo, onde nascem o brincar, a criatividade e a cultura.","Donald Winnicott","Psicanálise"],
+ ["Verdadeiro e falso self","O falso self protege o verdadeiro quando o ambiente não acolhe. Na terapia, busca-se espaço para o verdadeiro aparecer.","Donald Winnicott","Psicanálise"],
+ ["O brincar","Para Winnicott, é brincando que a pessoa, criança ou adulta, pode ser criativa e descobrir o próprio self.","Donald Winnicott","Psicanálise"],
+ ["Não existe um bebê sozinho","Winnicott dizia que não se pode falar de um bebê sem falar de quem cuida dele: o par é a unidade.","Donald Winnicott","Psicanálise"],
+ ["Posição esquizoparanoide","Primeiros meses: o mundo é dividido em objetos totalmente bons ou totalmente maus, e a angústia é de perseguição.","Melanie Klein","Psicanálise"],
+ ["Posição depressiva","O bebê percebe que o objeto amado e o odiado são o mesmo, surgem a culpa e o desejo de reparar.","Melanie Klein","Psicanálise"],
+ ["Reparação","O impulso de consertar o dano que se fantasia ter causado ao objeto amado. Base da criatividade e do cuidado.","Melanie Klein","Psicanálise"],
+ ["Identificação projetiva","Colocar partes do próprio eu no outro, que passa a ser sentido como se fosse aquilo.","Melanie Klein","Psicanálise"],
+ ["Objeto bom e objeto mau","O seio que satisfaz e o que frustra são vividos como objetos separados no início da vida.","Melanie Klein","Psicanálise"],
+ ["Técnica do brincar","Klein usava os brinquedos e o brincar da criança como equivalentes à associação livre do adulto.","Melanie Klein","Psicanálise"],
+ ["Inveja e gratidão","A inveja ataca o que é bom. A gratidão, que vem de experiências boas internalizadas, fortalece o ego.","Melanie Klein","Psicanálise"],
+ ["Mecanismos de defesa","Anna Freud organizou e descreveu as defesas do ego, como repressão, projeção, regressão e formação reativa.","Anna Freud","Psicanálise"],
+ ["Identificação com o agressor","Diante de uma ameaça, a criança imita quem a assusta para se sentir mais forte.","Anna Freud","Psicanálise"],
+ ["Linhas de desenvolvimento","Anna Freud propôs acompanhar o crescimento da criança por várias linhas, como da dependência à autonomia.","Anna Freud","Psicanálise"],
+ ["Psicologia do ego","O foco sai só do inconsciente e passa também para o ego e suas formas de adaptação à realidade.","Anna Freud","Psicanálise"],
+ ["Aliança com a criança","Na análise infantil, Anna Freud valorizava construir primeiro um vínculo de confiança, inclusive com os pais.","Anna Freud","Psicanálise"],
+ ["Associação livre","Dizer tudo o que vem à mente, sem censura. A regra fundamental da psicanálise.","Sigmund Freud","Psicanálise"],
+ ["Transferência","O paciente revive com o analista sentimentos de relações antigas. Para a psicanálise, é ferramenta, não obstáculo.","Sigmund Freud","Psicanálise"],
+ ["Atenção flutuante","O analista escuta sem privilegiar nada de antemão, deixando o próprio inconsciente acompanhar o do paciente.","Sigmund Freud","Psicanálise"],
+ ["Aliança terapêutica","Em todas as abordagens, o vínculo entre terapeuta e paciente é um dos fatores que mais predizem bons resultados.","Pesquisa em psicoterapia","Todas"],
+ ["Supervisão","Levar casos à supervisão não é sinal de insegurança, é parte da formação e do cuidado ético com o paciente.","Formação","Todas"],
+ ["Sigilo","O sigilo protege o paciente e a relação terapêutica. Registros só com iniciais ou códigos.","Código de Ética","Todas"],
+];
+function frasePsiDia(d){return fraseDia(FRASES_PSI,d,3)}
+/* ===== Psi por frente (Clínico · Psicossocial 2 · Online) ===== */
+const COMPS_PAD=[["relatorio","Relatório final","relatorio"],["neap","Mostra NEAP","comp"],["caso","Estudo de caso","comp"],["casosobr","Estudos de caso obrigatórios","comp"],["palpres","Palestra presencial","comp"],["palon","Palestra online","comp"]];
+const compsPad=()=>COMPS_PAD.map(([id,t,g])=>({id,t,h:0,g}));
+const FRENTES_PAD=[{id:"est-clinico",frente:"clinico",nome:"Clínico",desc:"Estágio de atendimento psicológico"},{id:"est-psico2",frente:"psico2",nome:"Psicossocial 2",desc:"Estágio psicossocial"}];
+let _seedPsi=false;
+function seedPsi(){
+  if(_seedPsi||!S.config.some(x=>x.id==="seedListas1")||S.config.some(x=>x.id==="seedPsi2"))return;_seedPsi=true;
+  FRENTES_PAD.forEach(f=>{if(!S.psi.some(x=>x.id===f.id))save("psi",Object.assign({tipo:"estagio",meta:100,dias:[],hora:"",horaFim:"",inicio:null,fim:null,local:"",comps:compsPad()},f))});
+  save("config",{id:"seedPsi2",quando:hoje()});
+}
+const frentes=()=>psiT("estagio").filter(x=>x.frente).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+const supDe=e=>S.psi.find(x=>x.id==="sup-"+e.id)||psiT("superv").find(x=>x.estagio===e.id)||null;
+const nomeFrente=id=>id==="online"?"Online":((S.psi.find(x=>x.id===id)||{}).nome||"");
+const durH=(x,pad)=>{const a=minDe(x&&x.hora),b=minDe(x&&x.horaFim);return +(x&&x.horasIda)||(b>a?(b-a)/60:pad)};
+/* sincroniza com a agenda só entre início e fim do estágio */
+function syncFrente(e){
+  const tira=id=>{if(S.rotinas.some(r=>r.id===id))remove("rotinas",id)};
+  const ok=!!e.inicio;
+  if(ok&&(e.dias||[]).length)save("rotinas",{id:"psi-"+e.id,titulo:"Estágio · "+e.nome,dias:e.dias,hora:e.hora||"",horaFim:e.horaFim||"",area:"estagio",quem:"ruth",peso:"normal",ativo:true,inicio:e.inicio,fim:e.fim||null,psi:true});else tira("psi-"+e.id);
+  const s=supDe(e);
+  if(s){if(ok&&(s.dias||[]).length)save("rotinas",{id:"psi-"+s.id,titulo:"Supervisão · "+e.nome+(s.supervisor?" · "+s.supervisor:""),dias:s.dias,hora:s.hora||"",horaFim:s.horaFim||"",area:"supervisao",quem:"ruth",peso:"normal",ativo:true,inicio:e.inicio,fim:e.fim||null,psi:true});else tira("psi-"+s.id)}
+}
+function horasFrente(e){
+  const regs=psiT("hora").filter(x=>x.estagio===e.id),comps=e.comps||[];
+  const r={estagio:0,superv:0,relatorio:0,comp:0};
+  regs.forEach(x=>{if(x.cat==="comp"){const it=comps.find(c=>c.id===x.item);const h=it?+it.h||0:+x.h||0;r[it&&it.g==="relatorio"?"relatorio":"comp"]+=h}else r[x.cat]=(r[x.cat]||0)+(+x.h||0)});
+  r.total=r.estagio+r.superv+r.relatorio+r.comp;return r;
+}
+/* idas previstas (estágio e supervisão) num intervalo, respeitando início/fim */
+function idasPrev(e,de,ate){
+  const s=supDe(e),out=[];if(!e.inicio)return out;
+  const a=de>e.inicio?de:e.inicio,b=e.fim&&e.fim<ate?e.fim:ate;
+  for(let d=a;d<=b;d=addDays(d,1)){const w=parse(d).getDay();
+    if((e.dias||[]).includes(w))out.push({d,cat:"estagio",h:durH(e,4),hora:e.hora});
+    if(s&&(s.dias||[]).includes(w))out.push({d,cat:"superv",h:durH(s,2),hora:s.hora});}
+  return out;
+}
+const CATN={estagio:"Estágio",superv:"Supervisão",relatorio:"Relatório final",comp:"Complementares"};
+const CATC={estagio:"var(--a-estagio)",superv:"var(--a-supervisao)",relatorio:"var(--a-faculdade)",comp:"var(--a-igreja)"};
+function termo(e,r){
+  const meta=+e.meta||100,pct=Math.min(100,r.total/meta*100),falta=Math.max(0,meta-r.total);
+  const seg=["estagio","superv","relatorio","comp"].map(k=>`<i style="width:${Math.min(100,r[k]/meta*100).toFixed(2)}%;background:${CATC[k]}"></i>`).join("");
+  return `<div class="card termocard"><div class="termohead"><div><div class="eyebrow" style="margin:0">Termômetro de horas</div><b class="num termonum">${fmtH(r.total)} <span class="muted">de ${meta}h</span></b></div><div class="termofalta ${falta?"":"pos"}">${falta?"faltam <b class=\"num\">"+fmtH(falta)+"</b>":"meta batida ✓"}</div></div>
+  <div class="termo"><span class="bulb" style="--p:${pct.toFixed(1)}"></span><div class="tube">${seg}</div></div>
+  <div class="termoleg">${["estagio","superv","relatorio","comp"].map(k=>`<span><i style="background:${CATC[k]}"></i>${CATN[k]} <b class="num">${fmtH(r[k])}</b></span>`).join("")}</div></div>`;
+}
+function vPsiFrente(e){
+  const h0=hoje(),r=horasFrente(e),meta=+e.meta||100,falta=Math.max(0,meta-r.total),s=supDe(e);
+  let h=`<div class="frhead"><div style="min-width:0"><h2 style="margin:0">${esc(e.nome)}</h2><div class="sub" style="font-size:.86em">${esc(e.desc||"")}${e.local?" · "+esc(e.local):""}</div></div><button class="btn ghost sm" data-act="psiFrE" data-id="${esc(e.id)}">Configurar</button></div>`;
+  h+=`<section class="blk">${termo(e,r)}`;
+  /* ritmo */
+  if(!e.inicio){h+=`<div class="ritmo">Quando souber o início e o fim do estágio, toque em <b>Configurar</b>. Aí estágio e supervisão entram na agenda com o Rê só nesse período, e eu calculo o seu ritmo.</div>`}
+  else if(e.fim&&falta>0){const ini=h0>e.inicio?h0:e.inicio,sem=Math.max(1,Math.ceil((parse(e.fim)-parse(ini))/(7*864e5)+1e-9));
+    const prev=idasPrev(e,addDays(h0,1),e.fim).reduce((t,x)=>t+x.h,0),resto=Math.max(0,falta-prev);
+    h+=`<div class="ritmo">Faltam <b class="num">${sem}</b> semana${sem>1?"s":""}: cerca de <b class="num">${fmtH(falta/sem)}</b> por semana pra fechar sem correria.${prev?` Só com as idas fixas você soma mais ~<b class="num">${fmtH(prev)}</b>${resto?`; ficam <b class="num">${fmtH(resto)}</b> pra complementares e relatório. Que tal adiantar um por semana?`:", o que já fecha a meta."}`:""}</div>`}
+  else if(!e.fim)h+=`<div class="ritmo">Coloque a data de fim em <b>Configurar</b> pra eu calcular quantas horas por semana você precisa.</div>`;
+  h+=`</section>`;
+  /* presenças */
+  const ids=new Set(psiT("hora").filter(x=>x.estagio===e.id).map(x=>x.id));
+  const occ=idasPrev(e,addDays(h0,-14),addDays(h0,6));
+  const prid=x=>`pr-${e.id}-${x.cat}-${x.d}`;
+  const pend=occ.filter(x=>x.d<h0&&!ids.has(prid(x))).length;
+  h+=`<section class="blk"><div class="blkhead"><h2>Idas da semana</h2><button class="link" data-act="psiIdaX" data-id="${esc(e.id)}">Ida extra</button></div>
+  ${!e.inicio?`<div class="empty">As idas aparecem aqui depois que você informar o início. Supervisão ${s&&(s.dias||[]).length?"na "+diasTxt(s.dias):"ainda sem dia"}${(e.dias||[]).length?", estágio na "+diasTxt(e.dias):""}.</div>`:occ.length?`${pend?`<div class="ritmo warn">Tem ${pend} ida${pend>1?"s":""} passada${pend>1?"s":""} sem marcar. Marque "fui" pra contar as horas.</div>`:""}<div class="list" style="gap:6px">${occ.map(x=>{const on=ids.has(prid(x)),fut=x.d>h0;return `<div class="item idarow ${on?"on":""}">${dateBox(x.d)}<div class="grow" style="min-width:0"><div class="t">${CATN[x.cat]}</div><div class="s">${x.d===h0?"hoje":DIAS[parse(x.d).getDay()]}${x.hora?" · "+esc(x.hora):""} · vale ${fmtH(x.h)}</div></div>${fut?'<span class="pill">em breve</span>':`<button class="fui ${on?"on":""}" data-act="psiFui" data-id="${esc(e.id)}" data-c="${x.cat}" data-d="${x.d}" data-h="${x.h}">${on?"fui ✓":"fui?"}</button>`}</div>`}).join("")}</div>`:'<div class="empty">Nenhuma ida nesses dias.</div>'}</section>`;
+  /* complementares */
+  const regs=psiT("hora").filter(x=>x.estagio===e.id&&x.cat==="comp");
+  h+=`<section class="blk"><div class="blkhead"><h2>Relatório e complementares</h2><button class="link" data-act="psiFrE" data-id="${esc(e.id)}">Editar valores</button></div>
+  <div class="list" style="gap:6px">${(e.comps||[]).map(c=>{const n=regs.filter(x=>x.item===c.id).length;return `<div class="item comprow"><div class="grow" style="min-width:0"><div class="t" style="white-space:normal">${esc(c.t)}</div><div class="s">${+c.h?`vale ${fmtH(+c.h)}`:'<span class="warn">toque em editar pra dizer quanto vale</span>'}${n?` · feito ${n}x = <b class="num">${fmtH(n*(+c.h||0))}</b>`:""}</div></div>${n?`<button class="qbtn" data-act="psiCompMenos" data-id="${esc(e.id)}" data-i="${esc(c.id)}" aria-label="Desfazer um">−</button>`:""}<button class="fui ${n?"on":""}" data-act="psiComp" data-id="${esc(e.id)}" data-i="${esc(c.id)}">${n?"+1":"feito"}</button></div>`}).join("")||'<div class="empty">Nenhum item. Toque em Editar valores pra cadastrar.</div>'}</div></section>`;
+  /* entregas */
+  const ents=psiT("entrega").filter(x=>x.estagio===e.id&&!x.feito).sort((a,b)=>String(a.data||"9").localeCompare(String(b.data||"9")));
+  h+=`<section class="blk"><div class="blkhead"><h2>Próximas entregas</h2><button class="link" data-act="psiEntF" data-id="${esc(e.id)}">Adicionar</button></div>${entList(ents)}</section>`;
+  /* histórico */
+  const hist=psiT("hora").filter(x=>x.estagio===e.id).sort((a,b)=>String(b.data).localeCompare(String(a.data))).slice(0,30);
+  if(hist.length)h+=`<details class="blk"><summary class="muted" style="font-size:.86em">Horas registradas (${psiT("hora").filter(x=>x.estagio===e.id).length})</summary><div class="list" style="gap:4px;margin-top:8px">${hist.map(x=>{const it=(e.comps||[]).find(c=>c.id===x.item);const hh=x.cat==="comp"?(it?+it.h||0:+x.h||0):+x.h||0;return `<div class="row" style="font-size:.86em;gap:8px"><span class="num muted" style="width:44px">${parse(x.data).getDate()}/${pad(parse(x.data).getMonth()+1)}</span><span style="flex:1;min-width:0">${esc(x.cat==="comp"?(it?it.t:x.t||"Complementar"):CATN[x.cat])}</span><b class="num">${fmtH(hh)}</b><button class="del" data-act="psiHoraDel" data-id="${esc(x.id)}" aria-label="Apagar">${I.x}</button></div>`}).join("")}</div></details>`;
+  return h;
+}
+function entList(ents){
+  const h0=hoje();
+  return ents.length?`<div class="list" style="gap:6px">${ents.map(x=>{const n=x.data?Math.round((parse(x.data)-parse(h0))/864e5):null,crit=x.crit||(n!==null&&n<=7);
+    return `<div class="item ${crit?"critica":""}"><button class="check" data-act="psiEntOk" data-id="${esc(x.id)}" aria-label="Entregue"></button><button class="plain grow" data-act="psiEntE" data-id="${esc(x.id)}" style="text-align:left;min-width:0"><div class="t" style="white-space:normal">${esc(x.titulo||"")}${x.cat?` <span class="muted" style="font-weight:400">· ${esc(x.cat)}</span>`:""}</div><div class="s">${x.data?DIAS[parse(x.data).getDay()]+", "+parse(x.data).getDate()+" de "+MES[parse(x.data).getMonth()]:"sem data"}${n!==null?` · <b class="${n<0?"neg":n<=7?"warn":""}">${n<0?"atrasada":n===0?"hoje":"faltam "+n+" dias"}</b>`:""}</div></button>${crit?'<span class="pill critpill">crítica</span>':""}</div>`}).join("")}</div>`:'<div class="empty">Nada pendente aqui. Cadastre as entregas do semestre assim que souber: eu aviso quando estiverem perto.</div>';
+}
+function vPsiOnline(){
+  const ents=psiT("entrega").filter(x=>x.estagio==="online"),ab=ents.filter(x=>!x.feito).sort((a,b)=>String(a.data||"9").localeCompare(String(b.data||"9"))),ok=ents.filter(x=>x.feito);
+  return `<div class="frhead"><div><h2 style="margin:0">Matéria online</h2><div class="sub" style="font-size:.86em">AVs, atividades no Blackboard e prova</div></div></div>
+  <section class="blk"><div class="btns" style="margin-bottom:10px"><button class="btn sm" data-act="psiOnN" data-c="AV">Nova AV</button><button class="btn ghost sm" data-act="psiOnN" data-c="Blackboard">Atividade</button><button class="btn ghost sm" data-act="psiOnN" data-c="Prova">Prova</button></div>${entList(ab)}
+  ${ok.length?`<details class="blk"><summary class="muted" style="font-size:.86em">Já feitas (${ok.length})</summary><div class="list" style="margin-top:8px">${ok.map(x=>`<button class="item" data-act="psiEntOk" data-id="${esc(x.id)}"><div class="grow"><div class="t" style="text-decoration:line-through">${esc(x.titulo)}</div></div></button>`).join("")}</div></details>`:""}</section>`;
+}
+function formFrente(e){
+  const s=supDe(e)||{},comps=(e.comps&&e.comps.length?e.comps:compsPad()).map(c=>Object.assign({},c));
+  const compRow=(c,i)=>`<div class="comped" data-i="${i}"><input class="cT" value="${esc(c.t)}" placeholder="Atividade"><input class="cH" type="number" step="0.5" min="0" inputmode="decimal" value="${+c.h||""}" placeholder="horas"><select class="cG"><option value="comp" ${c.g!=="relatorio"?"selected":""}>compl.</option><option value="relatorio" ${c.g==="relatorio"?"selected":""}>relatório</option></select><input type="hidden" class="cI" value="${esc(c.id)}"><button type="button" class="del" data-rm="1" aria-label="Tirar">${I.x}</button></div>`;
+  openSheet(`<h2>${esc(e.nome)}</h2><form class="form" id="f">
+  <div class="grid2"><label class="field"><span>Nome curto</span><input id="fN" required value="${esc(e.nome)}"></label><label class="field"><span>Meta de horas</span><input id="fM" type="number" min="1" value="${esc(e.meta||100)}"></label></div>
+  <label class="field"><span>Descrição</span><input id="fD" value="${esc(e.desc||"")}"></label>
+  <label class="field"><span>Local</span><input id="fL" value="${esc(e.local||"")}"></label>
+  <div class="grid2"><label class="field"><span>Início do estágio</span><input id="fI" type="date" value="${esc(e.inicio||"")}"></label><label class="field"><span>Fim</span><input id="fF" type="date" value="${esc(e.fim||"")}"></label></div>
+  <p class="hint">Só depois do início entra na agenda com o Rê, e sai depois do fim.</p>
+  <h3 class="fsub">Estágio</h3>
+  <div class="field"><span>Dias</span>${chips("dias",DSEM,e.dias,true)}</div>
+  <div class="grid2"><label class="field"><span>Começa</span><input id="fH" type="time" value="${esc(e.hora||"")}"></label><label class="field"><span>Termina</span><input id="fT" type="time" value="${esc(e.horaFim||"")}"></label></div>
+  <label class="field"><span>Horas que conta cada ida (se diferente do horário)</span><input id="fX" type="number" step="0.5" min="0" value="${esc(e.horasIda||"")}" placeholder="automático pelo horário"></label>
+  <h3 class="fsub">Supervisão</h3>
+  <div class="field"><span>Dias</span>${chips("sdias",DSEM,s.dias||[],true)}</div>
+  <div class="grid2"><label class="field"><span>Começa</span><input id="sH" type="time" value="${esc(s.hora||"")}"></label><label class="field"><span>Termina</span><input id="sT" type="time" value="${esc(s.horaFim||"")}"></label></div>
+  <div class="grid2"><label class="field"><span>Supervisor(a)</span><input id="sN" value="${esc(s.supervisor||"")}"></label><label class="field"><span>Horas por supervisão</span><input id="sX" type="number" step="0.5" min="0" value="${esc(s.horasIda||"")}" placeholder="pelo horário"></label></div>
+  <h3 class="fsub">Relatório e complementares</h3><p class="hint" style="margin-top:0">Quanto vale cada coisa neste estágio. Muda todo semestre? É só editar aqui.</p>
+  <div id="cl">${comps.map(compRow).join("")}</div><button type="button" class="btn ghost sm" id="cAdd">+ Atividade</button>
+  ${saveBtns(false).replace(delBtn(),"")}</form>`,root=>{bindChips(root);
+    const cl=root.querySelector("#cl");
+    cl.addEventListener("click",ev=>{const b=ev.target.closest("[data-rm]");if(b)b.closest(".comped").remove()});
+    root.querySelector("#cAdd").addEventListener("click",()=>{cl.insertAdjacentHTML("beforeend",compRow({id:"c"+Date.now().toString(36),t:"",h:0,g:"comp"},cl.children.length));cl.lastElementChild.querySelector(".cT").focus()});
+    root.querySelector("#f").addEventListener("submit",async ev=>{ev.preventDefault();
+      const cs=[...cl.querySelectorAll(".comped")].map(d=>({id:d.querySelector(".cI").value,t:d.querySelector(".cT").value.trim(),h:num(d.querySelector(".cH").value)||0,g:d.querySelector(".cG").value})).filter(c=>c.t);
+      const o=await save("psi",Object.assign({},e,{nome:val(root,"#fN").trim()||e.nome,meta:+val(root,"#fM")||100,desc:val(root,"#fD").trim(),local:val(root,"#fL").trim(),inicio:val(root,"#fI")||null,fim:val(root,"#fF")||null,dias:chipVals(root,"dias").map(Number),hora:val(root,"#fH"),horaFim:val(root,"#fT"),horasIda:num(val(root,"#fX"))||null,comps:cs}));
+      const sv=Object.assign({},supDe(e)||{id:"sup-"+e.id,tipo:"superv",estagio:e.id},{dias:chipVals(root,"sdias").map(Number),hora:val(root,"#sH"),horaFim:val(root,"#sT"),supervisor:val(root,"#sN").trim(),horasIda:num(val(root,"#sX"))||null,estagio:e.id});
+      await save("psi",sv);
+      setTimeout(()=>syncFrente(S.psi.find(x=>x.id===e.id)||o),50);closeSheet();toast("Estágio salvo")});
+  });
+}
+function formIdaExtra(e){
+  openSheet(`<h2>Ida extra · ${esc(e.nome)}</h2><form class="form" id="f"><div class="field"><span>O que foi</span>${chips("cat",[["estagio","Estágio"],["superv","Supervisão"]],"estagio")}</div>
+  <div class="grid2"><label class="field"><span>Dia</span><input id="xD" type="date" value="${hoje()}"></label><label class="field"><span>Horas</span><input id="xH" type="number" step="0.5" min="0" value="${durH(e,4)}"></label></div>${saveBtns(true)}</form>`,root=>{bindChips(root);
+    root.querySelector('[data-chips="cat"]').addEventListener("change",()=>{const c=chipVals(root,"cat")[0];root.querySelector("#xH").value=c==="superv"?durH(supDe(e),2):durH(e,4)});
+    root.querySelector("#f").addEventListener("submit",ev=>{ev.preventDefault();const c=chipVals(root,"cat")[0]||"estagio",d=val(root,"#xD")||hoje();save("psi",{id:`pr-${e.id}-${c}-${d}`+(S.psi.some(x=>x.id===`pr-${e.id}-${c}-${d}`)?"-"+Date.now().toString(36):""),tipo:"hora",estagio:e.id,cat:c,data:d,h:num(val(root,"#xH"))||0});closeSheet();toast("Horas somadas")})});
+}
+
 const psiT=t=>S.psi.filter(x=>x.tipo===t);
 const DSEM=[[1,"seg"],[2,"ter"],[3,"qua"],[4,"qui"],[5,"sex"],[6,"sáb"],[0,"dom"]];
 const diasTxt=ds=>(ds||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(d=>DC[d]).join(", ");
 function proxDia(dias,hora){const h=hoje();for(let i=0;i<14;i++){const d=addDays(h,i);if((dias||[]).includes(parse(d).getDay()))return d}return null}
 function syncRotina(x,area){
+  const fr=x.frente?x:x.estagio&&S.psi.find(y=>y.id===x.estagio&&y.frente);if(fr){setTimeout(()=>syncFrente(S.psi.find(y=>y.id===fr.id)||fr),50);return}
   const id="psi-"+x.id;
   if(!x.dias||!x.dias.length){if(S.rotinas.some(r=>r.id===id))remove("rotinas",id);return}
   save("rotinas",{id,titulo:area==="supervisao"?"Supervisão"+(x.supervisor?" · "+x.supervisor:""):"Estágio · "+(x.nome||x.local||""),dias:x.dias,hora:x.hora||"",horaFim:x.horaFim||"",area,quem:"ruth",peso:"normal",ativo:x.ativo!==false,inicio:x.inicio||null,fim:x.fim||null,psi:true});
 }
 function vPsi(){
+  seedPsi();
+  const fs=frentes(),fil=st.psiFil||"est-clinico",d=today(),f=frasePsiDia(d);
+  let h=`<div class="hello"><div class="eyebrow">Psicologia</div><h1>Psi</h1></div>
+  <section class="blk"><div class="quote psiquote"><div class="qk">Conceito do dia · ${esc(f[0])}</div><p>${esc(f[1])}</p><div class="by">❦ ${esc(f[2])} · ${esc(f[3])}</div></div></section>
+  <div class="chips psifil" role="group" aria-label="Filtro">${fs.map(e=>[e.id,e.nome]).concat([["online","Online"],["tudo","Tudo"]]).map(([k,t])=>{let x="";if(k!=="online"&&k!=="tudo"){const e=fs.find(y=>y.id===k),r=horasFrente(e);x=` · ${fmtH(r.total)}/${+e.meta||100}h`}return `<button data-act="psiFil" data-k="${esc(k)}" aria-pressed="${fil===k}">${esc(t)}${x}</button>`}).join("")}</div>`;
+  if(fil==="online")return h+vPsiOnline();
+  const fe=fs.find(e=>e.id===fil);if(fe)return h+vPsiFrente(fe);
+  if(fil!=="tudo"&&fs.length)return h+vPsiFrente(fs[0]);
+  return h+vPsiTudo();
+}
+function vPsiTudo(){
   const g=st.psiSeg||"estagios",segs=[["estagios","Estágios"],["superv","Supervisão"],["diario","Diário"],["entregas","Provas"]];
-  let h=`<div class="hello"><div class="eyebrow">Psicologia</div><h1>Psi</h1><p class="sub">Estágios, supervisão, atendimentos e provas.</p></div>
+  let h=`<p class="sub" style="margin:4px 0 8px">Estágios, supervisão, atendimentos e provas.</p>
   <div class="seg seg4" role="group" aria-label="Partes da Psi">${segs.map(([k,t])=>`<button data-act="psiSeg" data-k="${k}" aria-pressed="${g===k}">${t}</button>`).join("")}</div>`;
   if(g==="estagios"){
     const es=psiT("estagio");
@@ -1087,7 +1305,7 @@ function vPsi(){
   }else{
     const h0=hoje(),re=/prova|avalia|exame|\bAF\b|\bAV\d?\b|\bP[12]\b|semin|TCC/i;
     const provas=S.eventos.filter(e=>e.data>=h0&&((e.area||"")==="faculdade"||re.test(e.titulo||""))).map(e=>({k:"ev",id:e.id,t:e.titulo,d:e.data,hora:e.hora,feito:false}));
-    const ents=psiT("entrega").map(e=>({k:"ent",id:e.id,t:e.titulo,d:e.data,feito:!!e.feito,sub:e.estagio?(S.psi.find(x=>x.id===e.estagio)||{}).nome:""}));
+    const ents=psiT("entrega").map(e=>({k:"ent",id:e.id,t:e.titulo,d:e.data,feito:!!e.feito,sub:e.estagio?nomeFrente(e.estagio):""}));
     const ab=provas.concat(ents.filter(x=>!x.feito)).sort((a,b)=>String(a.d).localeCompare(String(b.d))),ok=ents.filter(x=>x.feito).sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,8);
     const row=x=>{const n=x.d?Math.round((parse(x.d)-parse(h0))/864e5):null;
       return `<div class="item">${x.k==="ent"?`<button class="check ${x.feito?"on":""}" data-act="psiEntOk" data-id="${esc(x.id)}" aria-label="Entregue">${x.feito?I.ok:""}</button>`:`<div class="count ${n!==null&&n<=3?"soon":""}"><b class="num">${n===0?"Hoje":n}</b><span>${n===0?"":n===1?"dia":"dias"}</span></div>`}
@@ -1141,12 +1359,14 @@ function formSessao(x){
       closeSheet();toast("Atendimento salvo")});
     wireDelete(root,()=>{remove("psi",x.id);toast("Apagado")})});
 }
-function formEntrega(x){
-  const novo=!x;x=x||{tipo:"entrega",titulo:"",data:"",feito:false};
+function formEntrega(x,pre){
+  const novo=!x;x=x||Object.assign({tipo:"entrega",titulo:"",data:"",feito:false},pre||{});
   openSheet(`<h2>${novo?"Nova entrega":"Editar entrega"}</h2><form class="form" id="f">
   <label class="field"><span>O que entregar</span><input id="nT" required value="${esc(x.titulo)}" placeholder="Ex.: Relatório de estágio, prontuário, trabalho"></label>
-  <div class="grid2"><label class="field"><span>Prazo</span><input id="nD" type="date" value="${esc(x.data||"")}"></label><label class="field"><span>Estágio</span><select id="nE">${estOpts(x.estagio)}</select></label></div>${saveBtns(novo)}</form>`,root=>{
-    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();save("psi",Object.assign({},x,{titulo:val(root,"#nT").trim(),data:val(root,"#nD")||null,estagio:val(root,"#nE")||null}));closeSheet();toast("Entrega salva")});
+  <div class="grid2"><label class="field"><span>Prazo</span><input id="nD" type="date" value="${esc(x.data||"")}"></label><label class="field"><span>De onde</span><select id="nE">${estOpts(x.estagio)}<option value="online" ${x.estagio==="online"?"selected":""}>Matéria online</option></select></label></div>
+  <label class="field"><span>Tipo (opcional)</span><input id="nC" value="${esc(x.cat||"")}" placeholder="Ex.: AV1, Blackboard, relatório, estudo de caso"></label>
+  <label class="ckline"><input type="checkbox" id="nK" ${x.crit?"checked":""}> Marcar como crítica (pesa mais na nota ou dá mais trabalho)</label>${saveBtns(novo)}</form>`,root=>{
+    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();save("psi",Object.assign({},x,{titulo:val(root,"#nT").trim(),data:val(root,"#nD")||null,estagio:val(root,"#nE")||null,cat:val(root,"#nC").trim(),crit:root.querySelector("#nK").checked}));closeSheet();toast("Entrega salva")});
     wireDelete(root,()=>{remove("psi",x.id);toast("Apagado")})});
 }
 function vEstagio(){
@@ -2110,7 +2330,7 @@ function menuAdd(){
   if(st.tab==="livros"||(st.tab==="meu"&&st.meuSeg!=="cogna")){formLivro();return}
   if(st.tab==="cogna"||(st.tab==="meu"&&st.meuSeg==="cogna")){formDiaCogna(hoje());return}
   if(st.tab==="podio"){formCorrida();return}
-  if(st.tab==="psi"){const g=st.psiSeg||"estagios";if(g==="diario")formSessao();else if(g==="superv")formPauta();else if(g==="entregas")openSheet(`<h2>Adicionar</h2><div class="list" style="margin-top:14px"><button class="item" data-act="m" data-m="psiEnt"><div class="grow"><div class="t">Entrega</div><div class="s">Relatório, prontuário, trabalho</div></div></button><button class="item" data-act="m" data-m="psiProva"><div class="grow"><div class="t">Prova</div><div class="s">Vai também para a Agenda</div></div></button></div>`);else openSheet(`<h2>Adicionar</h2><div class="list" style="margin-top:14px"><button class="item" data-act="m" data-m="psiEst"><div class="grow"><div class="t">Estágio</div><div class="s">Local, dias e horários</div></div></button><button class="item" data-act="m" data-m="hora"><div class="grow"><div class="t">Horas de estágio</div></div></button></div>`);return}
+  if(st.tab==="psi"){const fil=st.psiFil||"est-clinico";if(fil==="online"){formEntrega(null,{estagio:"online"});return}const fe=S.psi.find(x=>x.id===fil&&x.frente);if(fe){openSheet(`<h2>Adicionar · ${esc(fe.nome)}</h2><div class="list" style="margin-top:14px"><button class="item" data-act="psiIdaX" data-id="${esc(fe.id)}"><div class="grow"><div class="t">Ida extra</div><div class="s">Estágio ou supervisão fora do dia fixo</div></div></button><button class="item" data-act="psiEntF" data-id="${esc(fe.id)}"><div class="grow"><div class="t">Entrega</div><div class="s">Relatório, estudo de caso, trabalho</div></div></button><button class="item" data-act="m" data-m="psiSesN"><div class="grow"><div class="t">Atendimento</div><div class="s">Diário, só com iniciais</div></div></button></div>`);return}const g=st.psiSeg||"estagios";if(g==="diario")formSessao();else if(g==="superv")formPauta();else if(g==="entregas")openSheet(`<h2>Adicionar</h2><div class="list" style="margin-top:14px"><button class="item" data-act="m" data-m="psiEnt"><div class="grow"><div class="t">Entrega</div><div class="s">Relatório, prontuário, trabalho</div></div></button><button class="item" data-act="m" data-m="psiProva"><div class="grow"><div class="t">Prova</div><div class="s">Vai também para a Agenda</div></div></button></div>`);else openSheet(`<h2>Adicionar</h2><div class="list" style="margin-top:14px"><button class="item" data-act="m" data-m="psiEst"><div class="grow"><div class="t">Estágio</div><div class="s">Local, dias e horários</div></div></button><button class="item" data-act="m" data-m="hora"><div class="grow"><div class="t">Horas de estágio</div></div></button></div>`);return}
   if(st.tab==="fin"&&st.finSeg==="cartoes"){formCartao();return}
   openSheet(`<h2>O que você quer lançar?</h2><div class="list" style="margin-top:14px">
     <button class="item" data-act="m" data-m="gasto"><div class="grow"><div class="t">Gasto</div><div class="s">Compra, à vista ou parcelada</div></div></button>
@@ -2243,7 +2463,16 @@ document.addEventListener("click",e=>{
     goAg:()=>{st.tab="agenda";st.sub=null;st.agView=D.v;st.agDia=hoje();render();top0()},
     goEstagio:()=>{st.tab="psi";st.psiSeg="estagios";st.sub=null;render();top0()},
     psiSeg:()=>{st.psiSeg=D.k;lsSet("nd_psiSeg",D.k);render()},
-    psiEst:()=>formEstagio(S.psi.find(x=>x.id===id)),psiSup:()=>formSuperv(S.psi.find(x=>x.id===id)),
+    psiEst:()=>{const x=S.psi.find(y=>y.id===id);x&&x.frente?formFrente(x):formEstagio(x)},
+    psiFil:()=>{st.psiFil=D.k;lsSet("nd_psiFil",D.k);render()},
+    psiFrE:()=>{const x=S.psi.find(y=>y.id===id);if(x)formFrente(x)},
+    psiIdaX:()=>{const x=S.psi.find(y=>y.id===id);if(x)formIdaExtra(x)},
+    psiFui:()=>{const pid=`pr-${id}-${D.c}-${D.d}`;if(S.psi.some(x=>x.id===pid)){remove("psi",pid);toast("Desmarcado")}else{save("psi",{id:pid,tipo:"hora",estagio:id,cat:D.c,data:D.d,h:+D.h||0});toast("+"+fmtH(+D.h||0)+" no termômetro")}},
+    psiComp:()=>{const e=S.psi.find(y=>y.id===id);if(!e)return;const c=(e.comps||[]).find(y=>y.id===D.i);if(!c)return;if(!(+c.h)){toast("Primeiro diga quanto vale");formFrente(e);return}save("psi",{tipo:"hora",estagio:id,cat:"comp",item:c.id,t:c.t,h:+c.h,data:hoje(),criado:new Date().toISOString()});toast("+"+fmtH(+c.h)+" no termômetro")},
+    psiCompMenos:()=>{const r=psiT("hora").filter(x=>x.estagio===id&&x.cat==="comp"&&x.item===D.i).sort((a,b)=>String(b.criado||b.data).localeCompare(String(a.criado||a.data)))[0];if(r){remove("psi",r.id);toast("Desfeito")}},
+    psiHoraDel:()=>{remove("psi",id);toast("Apagado")},
+    psiEntF:()=>formEntrega(null,{estagio:id}),
+    psiOnN:()=>formEntrega(null,{estagio:"online",cat:D.c,titulo:D.c==="Prova"?"Prova ":D.c==="AV"?"AV":"",crit:D.c!=="Blackboard"}),psiSup:()=>formSuperv(S.psi.find(x=>x.id===id)),
     psiSes:()=>formSessao(S.psi.find(x=>x.id===id)),psiEntE:()=>formEntrega(S.psi.find(x=>x.id===id)),
     psiPautaDel:()=>remove("psi",id),
     psiPauta:()=>{const x=S.psi.find(y=>y.id===id);if(x)save("psi",Object.assign({},x,{feito:!x.feito}))},
