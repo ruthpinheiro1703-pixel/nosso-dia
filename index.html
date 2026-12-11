@@ -236,6 +236,7 @@ body[data-perfil="renan"]:not([data-area="familia"]) .fab{border-radius:14px;tra
 .psifil{margin:10px 0 2px}.psifil button{flex:1 1 auto;padding-inline:8px;font-size:.84em}
 .divahead{padding-bottom:0}.divahead h1{margin:0}
 .psiend{height:96px}
+.avbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.avbar button{font-size:.8em;font-weight:700;color:var(--accent);padding:6px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
 .jmini{display:block;width:100%;text-align:left;padding:8px 0}.jmini+.jmini{border-top:1px solid var(--line)}
 .jmh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px;font-size:.92em}.jmh span{color:var(--muted);font-size:.86em;white-space:nowrap}
 .jmini .tube{height:12px;border-radius:99px;background:var(--surface2);overflow:hidden;display:flex}.jmini .tube i{display:block;height:100%}
@@ -681,7 +682,7 @@ const FRASES_RE=[
 function fraseDia(lista,d,sal){const n=lista.length,y=d.getFullYear(),doy=Math.floor((d-new Date(y,0,0))/864e5);let a=(y*2654435761+sal)>>>0;const ord=[...Array(n).keys()];for(let i=n-1;i>0;i--){a=(a*1103515245+12345)>>>0;const j=a%(i+1);[ord[i],ord[j]]=[ord[j],ord[i]];}const ciclo=Math.floor(doy/n),pos=(doy+ciclo*7)%n;return lista[ord[pos]];}
 
 /* ================= dados ================= */
-const COLS=["cartoes","lanc","contas","eventos","rotinas","carros","pessoas","remedios","medicoes","tomadas","semestres","horas","perfis","cartao","livros","compras","cogna","config","psi"];
+const COLS=["cartoes","lanc","contas","eventos","rotinas","carros","pessoas","remedios","medicoes","tomadas","semestres","horas","perfis","cartao","livros","compras","cogna","config","psi","push","recados"];
 const S={};COLS.forEach(c=>S[c]=[]);
 let db=null,mode="local",loaded=false;
 function loadLocal(){COLS.forEach(c=>S[c]=lsGet("nd2_"+c,[]))}
@@ -899,6 +900,8 @@ function acertoTexto(){
 }
 
 /* ================= HOJE ================= */
+function avisoBar(){const o=me()==="ruth"?"pro Rê":"pra Ruth",novos=S.recados.filter(x=>x.para===me()&&!x.teste&&x.de!==me()&&Date.now()-new Date(x.criado)<36e5*24).length;
+  return `<div class="avbar"><button class="plain" data-act="recado">💌 Recadinho ${o}${novos?` <span class="pill">${novos} novo${novos>1?"s":""}</span>`:""}</button>${meuPush()?"":`<button class="plain" data-act="avisos">🔔 Ativar avisos</button>`}</div>`}
 function vHoje(){
   const d=today(),h=d.getHours(),p=me(),per=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
   const doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
@@ -906,7 +909,7 @@ function vHoje(){
   if(p==="ruth"){
     const f=fraseDia(FRASES,d,1);
     out+=`<div class="hello hellorow">${avatarHtml("ruth")}<div><div class="eyebrow">Capítulo ${roman(d.getDate())} · ${MES[d.getMonth()]}</div><h1>${per}, Ruth</h1></div></div>
-    <section class="blk"><div class="quote"><p>${esc(f[0])}</p><div class="by">❦ ${esc(f[1])}</div></div></section>${resumoHoje("ruth")}${provasCard()}`;
+    <section class="blk"><div class="quote"><p>${esc(f[0])}</p><div class="by">❦ ${esc(f[1])}</div></div>${avisoBar()}</section>${resumoHoje("ruth")}${provasCard()}`;
     const c=carga("ruth",hoje());
     out+=`<section class="blk"><div class="blkhead"><h2>O enredo de hoje</h2>${loadTag(c)}</div>
       ${c.its.length?`<div class="timeline">${c.its.map(it=>tlItem(it)).join("")}</div>`:'<div class="empty">Página em branco hoje. Toque no + para marcar algo.</div>'}</section>`;
@@ -915,7 +918,7 @@ function vHoje(){
   }else{
     const f=fraseDia(FRASES_RE,d,2);
     out+=`<div class="hello hellorow">${avatarHtml("renan")}<div><div class="eyebrow">Volta ${d.getDate()} · ${MES[d.getMonth()]}</div><h1>${per}, Rê</h1></div></div>
-    <section class="blk"><div class="quote"><p>${esc(f[0])}</p><div class="by">${esc(f[1])}</div></div></section>${resumoHoje("renan")}`;
+    <section class="blk"><div class="quote"><p>${esc(f[0])}</p><div class="by">${esc(f[1])}</div></div>${avisoBar()}</section>${resumoHoje("renan")}`;
     out+=corridasCard();
     out+=nossaSemana();
     out+=carrosResumo();
@@ -2367,6 +2370,57 @@ function menuAdd(){
     <button class="item" data-act="m" data-m="ev"><div class="grow"><div class="t">Compromisso na agenda</div></div></button>
     ${me()==="ruth"?`<button class="item" data-act="m" data-m="hora"><div class="grow"><div class="t">Horas de estágio</div></div></button>`:""}</div>`);
 }
+/* ===== Avisos no celular (push) ===== */
+const AV_TIPOS=()=>me()==="ruth"?[["biblia","8h · Versículo"],["psicologia","9h · Psicologia"],["livro","10h · Livro"],["resumo","12h · Resumo do dia"],["semana","Domingo 8h · Semana"],["agenda","Antes de cada compromisso"],["recado","Recadinhos do Rê"]]:[["biblia","8h · Versículo"],["contas","10h · Contas + F1"],["semana","Domingo 8h · Semana"],["agenda","Antes de cada compromisso"],["recado","Recadinhos da Ruth"]];
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64u=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";const r=atob(s);return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const hashTxt=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)};
+const pushOk=()=>("serviceWorker" in navigator)&&("PushManager" in window)&&("Notification" in window);
+const meuPush=()=>{const id=lsGet("nd_pushId",null);return id?S.push.find(x=>x.id===id)||null:null};
+async function chaveVapid(){
+  let v=S.config.find(x=>x.id==="vapid");if(!v&&window.ndLerDoc){try{v=await window.ndLerDoc("config","vapid")}catch(e){}}
+  if(v&&v.pub)return v.pub;
+  const k=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
+  const pub=b64u(await crypto.subtle.exportKey("raw",k.publicKey)),jwk=await crypto.subtle.exportKey("jwk",k.privateKey);
+  await save("config",{id:"vapid",pub,priv:jwk.d,criado:new Date().toISOString()});return pub;
+}
+async function ativarAvisos(prefs){
+  if(!pushOk()){toast("Este celular ainda não aceita avisos. No iPhone: iOS 16.4 ou mais novo, com o app aberto pela Tela de Início.");return false}
+  const p=await Notification.requestPermission();if(p!=="granted"){toast("Avisos bloqueados. Libere em Ajustes do iPhone > Notificações > Nosso Dia.");return false}
+  try{const reg=await navigator.serviceWorker.ready,pub=await chaveVapid();let sub=await reg.pushManager.getSubscription();
+    if(sub){const k=sub.options&&sub.options.applicationServerKey;if(k&&b64u(k)!==pub){await sub.unsubscribe();sub=null}}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(pub)});
+    const j=sub.toJSON(),id=me()+"-"+hashTxt(j.endpoint);lsSet("nd_pushId",id);
+    const old=S.push.find(x=>x.id===id)||{};
+    await save("push",Object.assign({},old,{id,perfil:me(),sub:j,prefs:prefs||old.prefs||{},hora:old.hora||"07:00",aparelho:/iPhone|iPad/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"Computador",atualizado:new Date().toISOString()}));
+    return true}catch(e){console.error(e);toast("Não consegui ligar os avisos. Abra o app pela Tela de Início e tente de novo.");return false}
+}
+function formAvisos(){
+  const mp=meuPush(),pr=Object.assign({},mp&&mp.prefs||{}),on=AV_TIPOS().filter(([k])=>pr[k]!==false).map(([k])=>k),perm=pushOk()?Notification.permission:"nao";
+  openSheet(`<h2>Avisos no celular</h2><div class="form">
+  <div class="card" style="padding:12px 14px;font-size:.9em">${mp&&perm==="granted"?`✅ Avisos ligados neste ${esc(mp.aparelho||"celular")} para <b>${me()==="ruth"?"Ruth":"Rê"}</b>.`:perm==="denied"?"🚫 Os avisos estão bloqueados. Libere em Ajustes do iPhone > Notificações > Nosso Dia e volte aqui.":!pushOk()?"Este aparelho não aceita avisos. No iPhone, precisa do iOS 16.4 ou mais novo e abrir o app pela Tela de Início.":"Os avisos ainda não estão ligados neste celular."}</div>
+  <div class="field"><span>O que você quer receber</span>${chips("avt",AV_TIPOS(),on,true)}</div>
+  <p class="hint">Cada um liga no próprio celular. Os avisos podem chegar alguns minutos depois do horário, e nada automático chega entre 22h e 7h (só recadinho). Os resumos não mostram valores em R$.</p>
+  <div class="btns"><button type="button" class="btn" id="avOn" style="flex:1">${mp?"Salvar":"Ativar avisos"}</button>${mp?`<button type="button" class="btn ghost" id="avTeste">Mandar teste</button>`:""}</div>
+  ${mp?`<button type="button" class="btn danger block" id="avOff">Desligar neste celular</button>`:""}
+  <button type="button" class="btn ghost block" data-act="close">Fechar</button></div>`,root=>{bindChips(root);
+    root.querySelector("#avOn").addEventListener("click",async()=>{const sel=chipVals(root,"avt"),prefs={};AV_TIPOS().forEach(([k])=>prefs[k]=sel.includes(k));
+      if(await ativarAvisos(prefs)){const id=lsGet("nd_pushId",null);const x=S.push.find(y=>y.id===id);if(x)await save("push",Object.assign({},x,{prefs}));else setTimeout(()=>{const y=S.push.find(z=>z.id===id);if(y)save("push",Object.assign({},y,{prefs}))},800);closeSheet();toast("Avisos ligados ✓")}});
+    const t=root.querySelector("#avTeste");if(t)t.addEventListener("click",()=>{save("recados",{de:me(),para:me(),texto:"Teste de aviso: se você está lendo isso na tela, deu certo! 🎉",criado:new Date().toISOString(),enviado:false,teste:true});closeSheet();toast("Teste enviado. Chega em até uns 10 minutos.")});
+    const o=root.querySelector("#avOff");if(o)o.addEventListener("click",async()=>{try{const reg=await navigator.serviceWorker.ready,s=await reg.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}if(mp)remove("push",mp.id);lsSet("nd_pushId",null);closeSheet();toast("Avisos desligados neste celular")});
+  });
+}
+function formRecado(){
+  const outro=me()==="ruth"?"renan":"ruth",nm=outro==="ruth"?"a Ruth":"o Rê",temSub=S.push.some(x=>x.perfil===outro);
+  const ult=S.recados.filter(x=>!x.teste&&(x.para===me()||x.de===me())).sort((a,b)=>String(b.criado).localeCompare(String(a.criado))).slice(0,6);
+  openSheet(`<h2>Recadinho pr${outro==="ruth"?"a Ruth":"o Rê"}</h2><form class="form" id="f">
+  <label class="field"><span>Mensagem</span><textarea id="rT" rows="3" maxlength="180" required placeholder="${outro==="ruth"?"Ex.: Passo no mercado na volta, quer algo?":"Ex.: Não esquece de abastecer hoje ❤️"}"></textarea></label>
+  ${temSub?"":`<p class="hint">${nm==="o Rê"?"O Rê":"A Ruth"} ainda não ligou os avisos no celular. O recado fica guardado e aparece quando ligar.</p>`}
+  <div class="btns"><button class="btn" type="submit" style="flex:1">Mandar</button><button type="button" class="btn ghost" data-act="close">Cancelar</button></div></form>
+  ${ult.length?`<h3 class="fsub">Últimos recados</h3><div class="list" style="gap:6px">${ult.map(x=>`<div class="item" style="font-size:.88em"><div class="grow" style="min-width:0"><div class="s">${x.de===me()?"Você":nomeDe(x.de)} · ${new Date(x.criado).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${x.de===me()?(x.enviado?" · entregue":" · enviando"):""}</div><div class="t" style="white-space:normal;font-weight:500">${esc(x.texto)}</div></div></div>`).join("")}</div>`:""}`,root=>{
+    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();const t=val(root,"#rT").trim();if(!t)return;save("recados",{de:me(),para:outro,texto:t,criado:new Date().toISOString(),enviado:false});closeSheet();toast("Recado a caminho 💌")})});
+}
+
 function ajustes(){
   const ex=COLS.reduce((s,c)=>s+S[c].filter(x=>x.exemplo).length,0);
   openSheet(`<h2>Ajustes</h2><div class="form">
@@ -2376,11 +2430,13 @@ function ajustes(){
       <div class="btns"><label class="btn sm" for="fotoIn_${q}">${f?"Trocar foto":"Escolher foto"}</label>${f?`<button type="button" class="btn ghost sm" data-fotodel="${q}">Tirar</button>`:""}</div>
       <input id="fotoIn_${q}" data-fotoin="${q}" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></div></div>`}).join("")}
     <p class="sub">Para usar no iPhone como app: abra o link no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".</p><label class="btn ghost block" for="bkIn" style="text-align:center">Importar backup (.json)</label><input id="bkIn" type="file" style="position:absolute;opacity:0;width:1px;height:1px"><button class="btn ghost block" type="button" onclick="ndSair()">Sair desta conta</button>
+    <b>Avisos e recados</b>
+    <div class="btns"><button type="button" class="btn ghost" id="ajAv" style="flex:1">🔔 ${meuPush()?"Avisos: ligados":"Avisos no celular"}</button><button type="button" class="btn ghost" id="ajRec" style="flex:1">💌 Recadinho</button></div>
     <b>Segurança</b>
     <div class="btns"><button type="button" class="btn ghost" id="ajTrava" style="flex:1">${LOCK()&&LOCK().pin?"Trava: ligada":"Trava com Face ID ou PIN"}</button><button type="button" class="btn ghost" id="ajBk" style="flex:1">Backup</button></div>
     ${ex?`<button class="btn danger block" id="clrEx">Apagar os ${ex} dados de exemplo</button>`:'<p class="muted">Nenhum dado de exemplo guardado.</p>'}
     <button class="btn ghost block" data-act="close">Fechar</button></div>`,root=>{
-    root.querySelector("#ajTrava").addEventListener("click",formTrava);root.querySelector("#ajBk").addEventListener("click",formBackups);
+    root.querySelector("#ajTrava").addEventListener("click",formTrava);root.querySelector("#ajAv").addEventListener("click",formAvisos);root.querySelector("#ajRec").addEventListener("click",formRecado);root.querySelector("#ajBk").addEventListener("click",formBackups);
     const bk=root.querySelector("#bkIn");if(bk)bk.addEventListener("change",async()=>{const f=bk.files&&bk.files[0];if(!f)return;try{const o=JSON.parse(await f.text());toast("Importando…");const n=await window.ndImportar(o,k=>{if(k%25===0)toast("Importados "+k)});toast(n+" itens importados")}catch(e){toast("Não consegui importar: "+(e&&e.message||""))}});
     root.querySelectorAll("[data-fotoin]").forEach(fi=>fi.addEventListener("change",()=>{const f=fi.files&&fi.files[0];if(f)enviarFoto(f,fi.dataset.fotoin)}));
     root.querySelectorAll("[data-fotodel]").forEach(fd=>fd.addEventListener("click",()=>{save("perfis",{id:fd.dataset.fotodel,fotoId:null});closeSheet();toast("Foto removida")}));
@@ -2491,6 +2547,7 @@ document.addEventListener("click",e=>{
     goEstagio:()=>{st.tab="psi";st.psiSeg="estagios";st.sub=null;render();top0()},
     psiSeg:()=>{st.psiSeg=D.k;lsSet("nd_psiSeg",D.k);render()},
     psiEst:()=>{const x=S.psi.find(y=>y.id===id);x&&x.frente?formFrente(x):formEstagio(x)},
+    recado:()=>formRecado(),avisos:()=>formAvisos(),
     psiFil:()=>{st.psiFil=D.k;lsSet("nd_psiFil",D.k);render()},
     psiFrE:()=>{const x=S.psi.find(y=>y.id===id);if(x)formFrente(x)},
     psiIdaX:()=>{const x=S.psi.find(y=>y.id===id);if(x)formIdaExtra(x)},
