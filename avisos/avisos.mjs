@@ -158,5 +158,6 @@ if (MIN < 15) {
   const velhos = await log.where("quando", "<", new Date(Date.now() - 60 * 864e5).toISOString()).limit(200).get();
   await Promise.all(velhos.docs.map(d => d.ref.delete()));
 }
-console.log(`ok: ${enviados} avisos enviados, ${falhas} falhas, ${removidos} aparelhos antigos removidos`);
+const pend = recados.filter(x => !x.enviado).length;
+console.log(`ok: ${enviados} avisos enviados, ${falhas} falhas, ${removidos} aparelhos antigos removidos | aparelhos: ruth=${push.filter(x => x.perfil === "ruth").length} renan=${push.filter(x => x.perfil === "renan").length} | recados na fila: ${pend}`);
 process.exit(0);
