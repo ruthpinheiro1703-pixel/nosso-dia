@@ -964,8 +964,8 @@ function vPitStop(){
   <p class="muted" style="text-align:center;font-size:.84em;margin-top:8px">${seq?`🔥 ${seq} ${seq>1?"dias seguidos":"dia"} de pit stop`:"Marque quando ler pra acompanhar a sequência."}</p></section>`;
 }
 /* ================= HOJE ================= */
-function avisoBar(){const o=me()==="ruth"?"pro Rê":"pra Ruth",novos=S.recados.filter(x=>x.para===me()&&!x.teste&&x.de!==me()&&Date.now()-new Date(x.criado)<36e5*24).length;
-  return `<div class="avbar"><button class="plain" data-act="recado">💌 Recadinho ${o}${novos?` <span class="pill">${novos} novo${novos>1?"s":""}</span>`:""}</button>${meuPush()?"":`<button class="plain" data-act="avisos">🔔 Ativar avisos</button>`}</div>`}
+function avisoBar(){const eu=donoCel(),o=eu==="ruth"?"pro Rê":"pra Ruth",mp=meuPush(),novos=S.recados.filter(x=>x.para===eu&&!x.teste&&x.de!==eu&&Date.now()-new Date(x.criado)<36e5*24).length;
+  return `<div class="avbar"><button class="plain" data-act="recado">💌 Recadinho ${o}${novos?` <span class="pill">${novos} novo${novos>1?"s":""}</span>`:""}</button>${mp&&mp.perfil===eu?"":`<button class="plain" data-act="avisos">🔔 ${mp?"Conferir avisos":"Ativar avisos"}</button>`}</div>`}
 function vHoje(){
   const d=today(),h=d.getHours(),p=me(),per=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
   const doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
@@ -2435,12 +2435,14 @@ function menuAdd(){
     ${me()==="ruth"?`<button class="item" data-act="m" data-m="hora"><div class="grow"><div class="t">Horas de estágio</div></div></button>`:""}</div>`);
 }
 /* ===== Avisos no celular (push) ===== */
-const AV_TIPOS=()=>me()==="ruth"?[["biblia","8h · Versículo"],["psicologia","9h · Psicologia"],["livro","10h · Livro"],["resumo","12h · Resumo do dia"],["semana","Domingo 8h · Semana"],["agenda","Antes de cada compromisso"],["recado","Recadinhos do Rê"]]:[["biblia","8h · Versículo"],["contas","10h · Contas + F1"],["semana","Domingo 8h · Semana"],["agenda","Antes de cada compromisso"],["recado","Recadinhos da Ruth"]];
+const donoCel=()=>{const e=(window.ndEmail&&window.ndEmail()||"").toLowerCase();if(/^ruth/.test(e))return "ruth";if(/^renan/.test(e))return "renan";return lsGet("nd_dono",null)||me()};
+const AV_TIPOS=(q)=>(q||donoCel())==="ruth"?[["biblia","8h · Versículo"],["psicologia","9h · Psicologia"],["livro","10h · Livro"],["resumo","12h · Resumo do dia"],["semana","Domingo 8h · Semana"],["agenda","Antes de cada compromisso"],["recado","Recadinhos do Rê"]]:[["biblia","8h · Versículo"],["contas","10h · Contas + F1"],["semana","Domingo 8h · Semana"],["agenda","Antes de cada compromisso"],["recado","Recadinhos da Ruth"]];
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64u=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";const r=atob(s);return Uint8Array.from(r,c=>c.charCodeAt(0))};
 const hashTxt=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)};
 const pushOk=()=>("serviceWorker" in navigator)&&("PushManager" in window)&&("Notification" in window);
 const meuPush=()=>{const id=lsGet("nd_pushId",null);return id?S.push.find(x=>x.id===id)||null:null};
+const avisosDe=q=>S.push.some(x=>x.perfil===q);
 async function chaveVapid(){
   let v=S.config.find(x=>x.id==="vapid");if(!v&&window.ndLerDoc){try{v=await window.ndLerDoc("config","vapid")}catch(e){}}
   if(v&&v.pub)return v.pub;
@@ -2448,41 +2450,45 @@ async function chaveVapid(){
   const pub=b64u(await crypto.subtle.exportKey("raw",k.publicKey)),jwk=await crypto.subtle.exportKey("jwk",k.privateKey);
   await save("config",{id:"vapid",pub,priv:jwk.d,criado:new Date().toISOString()});return pub;
 }
-async function ativarAvisos(prefs){
+async function ativarAvisos(prefs,dono){dono=dono||donoCel();
   if(!pushOk()){toast("Este celular ainda não aceita avisos. No iPhone: iOS 16.4 ou mais novo, com o app aberto pela Tela de Início.");return false}
   const p=await Notification.requestPermission();if(p!=="granted"){toast("Avisos bloqueados. Libere em Ajustes do iPhone > Notificações > Nosso Dia.");return false}
   try{const reg=await navigator.serviceWorker.ready,pub=await chaveVapid();let sub=await reg.pushManager.getSubscription();
     if(sub){const k=sub.options&&sub.options.applicationServerKey;if(k&&b64u(k)!==pub){await sub.unsubscribe();sub=null}}
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(pub)});
-    const j=sub.toJSON(),id=me()+"-"+hashTxt(j.endpoint);lsSet("nd_pushId",id);
+    const j=sub.toJSON(),id=dono+"-"+hashTxt(j.endpoint);lsSet("nd_pushId",id);lsSet("nd_dono",dono);
+    S.push.filter(x=>x.id!==id&&x.sub&&x.sub.endpoint===j.endpoint).forEach(x=>remove("push",x.id));
     const old=S.push.find(x=>x.id===id)||{};
-    await save("push",Object.assign({},old,{id,perfil:me(),sub:j,prefs:prefs||old.prefs||{},hora:old.hora||"07:00",aparelho:/iPhone|iPad/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"Computador",atualizado:new Date().toISOString()}));
+    await save("push",Object.assign({},old,{id,perfil:dono,sub:j,prefs:prefs||old.prefs||{},hora:old.hora||"07:00",aparelho:/iPhone|iPad/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"Computador",atualizado:new Date().toISOString()}));
     return true}catch(e){console.error(e);toast("Não consegui ligar os avisos. Abra o app pela Tela de Início e tente de novo.");return false}
 }
+const mp0dono=()=>donoCel();
 function formAvisos(){
-  const mp=meuPush(),pr=Object.assign({},mp&&mp.prefs||{}),on=AV_TIPOS().filter(([k])=>pr[k]!==false).map(([k])=>k),perm=pushOk()?Notification.permission:"nao";
+  const dono=mp0dono(),mp=meuPush(),pr=Object.assign({},mp&&mp.prefs||{}),on=AV_TIPOS(dono).filter(([k])=>pr[k]!==false).map(([k])=>k),perm=pushOk()?Notification.permission:"nao";
   openSheet(`<h2>Avisos no celular</h2><div class="form">
-  <div class="card" style="padding:12px 14px;font-size:.9em">${mp&&perm==="granted"?`✅ Avisos ligados neste ${esc(mp.aparelho||"celular")} para <b>${me()==="ruth"?"Ruth":"Rê"}</b>.`:perm==="denied"?"🚫 Os avisos estão bloqueados. Libere em Ajustes do iPhone > Notificações > Nosso Dia e volte aqui.":!pushOk()?"Este aparelho não aceita avisos. No iPhone, precisa do iOS 16.4 ou mais novo e abrir o app pela Tela de Início.":"Os avisos ainda não estão ligados neste celular."}</div>
-  <div class="field"><span>O que você quer receber</span>${chips("avt",AV_TIPOS(),on,true)}</div>
+  <div class="card" style="padding:12px 14px;font-size:.9em">${mp&&perm==="granted"?`✅ Avisos ligados neste ${esc(mp.aparelho||"celular")} para <b>${dono==="ruth"?"Ruth":"Rê"}</b>.`:perm==="denied"?"🚫 Os avisos estão bloqueados. Libere em Ajustes do iPhone > Notificações > Nosso Dia e volte aqui.":!pushOk()?"Este aparelho não aceita avisos. No iPhone, precisa do iOS 16.4 ou mais novo e abrir o app pela Tela de Início.":"Os avisos ainda não estão ligados neste celular."}</div>
+  <div class="field"><span>Este celular é</span>${chips("avDono",[["ruth","da Ruth"],["renan","do Rê"]],dono)}</div>
+  <div class="field"><span>O que você quer receber</span><div id="avtBox">${chips("avt",AV_TIPOS(dono),on,true)}</div></div>
   <p class="hint">Cada um liga no próprio celular. Os avisos podem chegar alguns minutos depois do horário, e nada automático chega entre 22h e 7h (só recadinho). Os resumos não mostram valores em R$.</p>
   <div class="btns"><button type="button" class="btn" id="avOn" style="flex:1">${mp?"Salvar":"Ativar avisos"}</button>${mp?`<button type="button" class="btn ghost" id="avTeste">Mandar teste</button>`:""}</div>
   ${mp?`<button type="button" class="btn danger block" id="avOff">Desligar neste celular</button>`:""}
   <button type="button" class="btn ghost block" data-act="close">Fechar</button></div>`,root=>{bindChips(root);
-    root.querySelector("#avOn").addEventListener("click",async()=>{const sel=chipVals(root,"avt"),prefs={};AV_TIPOS().forEach(([k])=>prefs[k]=sel.includes(k));
-      if(await ativarAvisos(prefs)){const id=lsGet("nd_pushId",null);const x=S.push.find(y=>y.id===id);if(x)await save("push",Object.assign({},x,{prefs}));else setTimeout(()=>{const y=S.push.find(z=>z.id===id);if(y)save("push",Object.assign({},y,{prefs}))},800);closeSheet();toast("Avisos ligados ✓")}});
-    const t=root.querySelector("#avTeste");if(t)t.addEventListener("click",()=>{save("recados",{de:me(),para:me(),texto:"Teste de aviso: se você está lendo isso na tela, deu certo! 🎉",criado:new Date().toISOString(),enviado:false,teste:true});closeSheet();toast("Teste enviado. Chega em até uns 10 minutos.")});
+    root.querySelector('[data-chips="avDono"]').addEventListener("change",()=>{const q=chipVal(root,"avDono");const b=root.querySelector("#avtBox");b.innerHTML=chips("avt",AV_TIPOS(q),AV_TIPOS(q).map(([k])=>k),true);bindChips(b)});
+    root.querySelector("#avOn").addEventListener("click",async()=>{const q=chipVal(root,"avDono")||dono,sel=chipVals(root,"avt"),prefs={};AV_TIPOS(q).forEach(([k])=>prefs[k]=sel.includes(k));
+      if(await ativarAvisos(prefs,q)){const id=lsGet("nd_pushId",null);const x=S.push.find(y=>y.id===id);if(x)await save("push",Object.assign({},x,{prefs}));else setTimeout(()=>{const y=S.push.find(z=>z.id===id);if(y)save("push",Object.assign({},y,{prefs}))},800);closeSheet();toast("Avisos ligados ✓")}});
+    const t=root.querySelector("#avTeste");if(t)t.addEventListener("click",()=>{save("recados",{de:dono,para:dono,texto:"Teste de aviso: se você está lendo isso na tela, deu certo! 🎉",criado:new Date().toISOString(),enviado:false,teste:true});closeSheet();toast("Teste enviado. Chega em até uns 10 minutos.")});
     const o=root.querySelector("#avOff");if(o)o.addEventListener("click",async()=>{try{const reg=await navigator.serviceWorker.ready,s=await reg.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}if(mp)remove("push",mp.id);lsSet("nd_pushId",null);closeSheet();toast("Avisos desligados neste celular")});
   });
 }
 function formRecado(){
-  const outro=me()==="ruth"?"renan":"ruth",nm=outro==="ruth"?"a Ruth":"o Rê",temSub=S.push.some(x=>x.perfil===outro);
-  const ult=S.recados.filter(x=>!x.teste&&(x.para===me()||x.de===me())).sort((a,b)=>String(b.criado).localeCompare(String(a.criado))).slice(0,6);
+  const eu=donoCel(),outro=eu==="ruth"?"renan":"ruth",nm=outro==="ruth"?"a Ruth":"o Rê",temSub=avisosDe(outro);
+  const ult=S.recados.filter(x=>!x.teste&&(x.para===eu||x.de===eu)).sort((a,b)=>String(b.criado).localeCompare(String(a.criado))).slice(0,6);
   openSheet(`<h2>Recadinho pr${outro==="ruth"?"a Ruth":"o Rê"}</h2><form class="form" id="f">
   <label class="field"><span>Mensagem</span><textarea id="rT" rows="3" maxlength="180" required placeholder="${outro==="ruth"?"Ex.: Passo no mercado na volta, quer algo?":"Ex.: Não esquece de abastecer hoje ❤️"}"></textarea></label>
-  ${temSub?"":`<p class="hint">${nm==="o Rê"?"O Rê":"A Ruth"} ainda não ligou os avisos no celular. O recado fica guardado e aparece quando ligar.</p>`}
+  ${temSub?"":`<p class="hint">${nm==="o Rê"?"O Rê":"A Ruth"} ainda não ligou os avisos no celular. O recado fica guardado e chega quando ligar.</p>`}
   <div class="btns"><button class="btn" type="submit" style="flex:1">Mandar</button><button type="button" class="btn ghost" data-act="close">Cancelar</button></div></form>
-  ${ult.length?`<h3 class="fsub">Últimos recados</h3><div class="list" style="gap:6px">${ult.map(x=>`<div class="item" style="font-size:.88em"><div class="grow" style="min-width:0"><div class="s">${x.de===me()?"Você":nomeDe(x.de)} · ${new Date(x.criado).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${x.de===me()?(x.enviado?" · entregue":" · enviando"):""}</div><div class="t" style="white-space:normal;font-weight:500">${esc(x.texto)}</div></div></div>`).join("")}</div>`:""}`,root=>{
-    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();const t=val(root,"#rT").trim();if(!t)return;save("recados",{de:me(),para:outro,texto:t,criado:new Date().toISOString(),enviado:false});closeSheet();toast("Recado a caminho 💌")})});
+  ${ult.length?`<h3 class="fsub">Últimos recados</h3><div class="list" style="gap:6px">${ult.map(x=>`<div class="item" style="font-size:.88em"><div class="grow" style="min-width:0"><div class="s">${x.de===eu?"Você":nomeDe(x.de)} · ${new Date(x.criado).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${x.de===eu?(x.enviado?" · entregue no celular":" · na fila, sai em alguns minutos"):""}</div><div class="t" style="white-space:normal;font-weight:500">${esc(x.texto)}</div></div></div>`).join("")}</div>`:""}`,root=>{
+    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();const t=val(root,"#rT").trim();if(!t)return;save("recados",{de:eu,para:outro,texto:t,criado:new Date().toISOString(),enviado:false});closeSheet();toast("Recado a caminho 💌")})});
 }
 
 function ajustes(){
@@ -2758,7 +2764,7 @@ window.__ndStart=initStore;
   document.getElementById("lgGoogle").addEventListener("click",()=>{M.textContent="Abrindo o Google…";const pv=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(pv).catch(x=>{if(x&&(x.code==="auth/popup-blocked"||x.code==="auth/operation-not-supported-in-this-environment"))auth.signInWithRedirect(pv);else M.textContent=erro(x)})});
   auth.getRedirectResult().catch(x=>M.textContent=erro(x));
   let started=false;
-  auth.onAuthStateChanged(u=>{if(u){L.hidden=true;if(!started){started=true;const go=()=>window.__ndStart?window.__ndStart():setTimeout(go,30);go()}}else{L.hidden=false}});
+  window.ndEmail=()=>(auth.currentUser&&auth.currentUser.email)||"";auth.onAuthStateChanged(u=>{if(u){L.hidden=true;if(!started){started=true;const go=()=>window.__ndStart?window.__ndStart():setTimeout(go,30);go()}}else{L.hidden=false}});
   if("serviceWorker" in navigator){const tinha=!!navigator.serviceWorker.controller;let rec=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{if(tinha&&!rec){rec=true;location.reload()}});
     navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const chk=()=>r.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()})}).catch(()=>{});}
