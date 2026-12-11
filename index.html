@@ -2136,7 +2136,7 @@ function formCfgCogna(){
 
 /* ================= render ================= */
 function render(){
-  pendingRender=false;try{syncCaixas();migrarPlataformas();migrarFaturas();migrarItauImport();migrarAntecip()}catch(e){console.error(e)}
+  pendingRender=false;try{syncCaixas();migrarPlataformas();migrarFaturas();migrarItauImport();migrarAntecip();curarPush()}catch(e){console.error(e)}
   PRIV=lsGet("nd_ocultar",false)===true&&(st.tab==="fin"||st.tab==="cogna"||st.tab==="hoje"||!!(st.sub&&["carro","box"].includes(st.sub.k)));
   document.body.dataset.perfil=st.perfil;
   const fam=st.tab==="familia"&&(st.casaSeg==="familia"||(st.sub&&st.sub.k==="pessoa"));document.body.dataset.area=fam?"familia":"";
@@ -2463,6 +2463,19 @@ async function ativarAvisos(prefs,dono){dono=dono||donoCel();
     return true}catch(e){console.error(e);toast("Não consegui ligar os avisos. Abra o app pela Tela de Início e tente de novo.");return false}
 }
 const mp0dono=()=>donoCel();
+/* ao abrir o app: garante que este celular está cadastrado no nome de quem entrou (corrige cadastro antigo pela aba) */
+let _curaPush=false;
+async function curarPush(){
+  if(_curaPush||!loaded||mode!=="shared"||!pushOk()||Notification.permission!=="granted"||!(window.ndEmail&&window.ndEmail()))return;_curaPush=true;
+  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)return;
+    const j=sub.toJSON(),dono=donoCel(),id=dono+"-"+hashTxt(j.endpoint),cur=S.push.find(x=>x.id===id);
+    const outros=S.push.filter(x=>x.id!==id&&x.sub&&x.sub.endpoint===j.endpoint);
+    if(cur&&!outros.length){lsSet("nd_pushId",id);return}
+    const base=cur||outros[0]||{};
+    await save("push",Object.assign({},base,{id,perfil:dono,sub:j,prefs:(base.perfil===dono?base.prefs:null)||{},aparelho:base.aparelho||(/iPhone|iPad/.test(navigator.userAgent)?"iPhone":"Celular"),atualizado:new Date().toISOString()}));
+    outros.forEach(x=>remove("push",x.id));lsSet("nd_pushId",id);lsSet("nd_dono",dono);
+  }catch(e){console.error(e)}
+}
 function formAvisos(){
   const dono=mp0dono(),mp=meuPush(),pr=Object.assign({},mp&&mp.prefs||{}),on=AV_TIPOS(dono).filter(([k])=>pr[k]!==false).map(([k])=>k),perm=pushOk()?Notification.permission:"nao";
   openSheet(`<h2>Avisos no celular</h2><div class="form">

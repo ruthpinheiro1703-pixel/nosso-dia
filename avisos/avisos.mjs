@@ -31,6 +31,9 @@ const sorteia = arr => arr[Math.floor(Math.random() * arr.length)];
 // ---------- dados ----------
 const ler = async c => (await db.collection(c).get()).docs.map(d => Object.assign({ id: d.id }, d.data()));
 const [push, recados, eventos, cartoes, contas, psi, config, livros] = await Promise.all(["push", "recados", "eventos", "cartoes", "contas", "psi", "config", "livros"].map(ler));
+// o mesmo celular cadastrado duas vezes: vale o cadastro mais recente
+{ const porEnd = new Map(); for (const x of push) { const e = x.sub && x.sub.endpoint; if (!e) continue; const o = porEnd.get(e); if (!o || String(x.atualizado || "") > String(o.atualizado || "")) porEnd.set(e, x); }
+  push.splice(0, push.length, ...porEnd.values()); }
 const vapid = config.find(x => x.id === "vapid");
 if (!vapid || !vapid.pub || !vapid.priv) { console.log("Ninguém ligou os avisos ainda."); process.exit(0); }
 webpush.setVapidDetails("https://ruthpinheiro1703-pixel.github.io/nosso-dia/", vapid.pub, vapid.priv);
@@ -59,7 +62,7 @@ function doDia(lista, sal) { const n = lista.length; if (!n) return null; const 
 const deQuem = (q, p) => q === p || q === "casal" || !q;
 const DOMINGO = new Date(HOJE + "T12:00:00Z").getUTCDay() === 0;
 // manda uma vez por dia, a partir do horário (com folga de 2h se o GitHub atrasar)
-const naHora = h => MIN >= h * 60 && MIN < h * 60 + 120;
+const naHora = h => MIN >= h * 60 && MIN < h * 60 + 150;
 const ehFatura = c => c.fatura === true || (c.fatura !== false && !c.pessoa && /^cart[aã]o/i.test(String(c.nome || "").trim()));
 
 function cartoesTodos() {
