@@ -476,6 +476,7 @@ body[data-area="familia"] .check{width:38px;height:38px}
       <div class="perfis" role="group" aria-label="De quem é esta visão">
         <button data-p="ruth" aria-pressed="true">Ruth</button>
         <button data-p="renan" aria-pressed="false">Rê</button>
+        <button data-p="familia" aria-pressed="false">Família</button>
       </div>
       <button class="iconbtn" id="btnAjustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
     </div>
@@ -718,7 +719,7 @@ let pendingRender=false;
 const sheetOpen=()=>!!$("#sheetRoot").firstChild;
 
 /* ================= estado de tela ================= */
-const st={psiFil:lsGet("nd_psiFil","est-clinico"),psiSeg:lsGet("nd_psiSeg","estagios"),meuSeg:lsGet("nd_meuSeg","livros"),editLista:false,casaSeg:"compras",lista:"mercado",cartAberto:null,anoLivros:String(today().getFullYear()),perfil:lsGet("nd_perfil","ruth"),tab:"hoje",sub:null,finSeg:"geral",mes:ym(today()),agView:"hoje",agDia:hoje(),calMes:ym(today()),filtro:lsGet("nd_filtro",null),pSeg:"contas"};
+const st={fam:lsGet("nd_fam",false)===true,psiFil:lsGet("nd_psiFil","est-clinico"),psiSeg:lsGet("nd_psiSeg","estagios"),meuSeg:lsGet("nd_meuSeg","livros"),editLista:false,casaSeg:"compras",lista:"mercado",cartAberto:null,anoLivros:String(today().getFullYear()),perfil:lsGet("nd_perfil","ruth"),tab:"hoje",sub:null,finSeg:"geral",mes:ym(today()),agView:"hoje",agDia:hoje(),calMes:ym(today()),filtro:lsGet("nd_filtro",null),pSeg:"contas"};
 if(!["ruth","renan"].includes(st.perfil))st.perfil="ruth";
 const me=()=>st.perfil;
 function fotoDe(q){const p=S.perfis.find(x=>x.id===q);if(p&&typeof p.foto==="string"&&p.foto.startsWith("data:image/"))return p.foto;return p&&p.fotoId&&/^[0-9a-f]{32}$/.test(p.fotoId)?"/_blob/"+p.fotoId:""}
@@ -854,9 +855,9 @@ const I={
   outros:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/></svg>'
 };
 I.familia_box=I.familia;
-const tabsFor=()=>[["hoje","Hoje"],["agenda","Agenda"],["fin","Finanças"],["familia","Casa"]].concat(me()==="ruth"?[["psi","Psi"],["cogna","Cogna"],["livros","Estante"]]:[["pitstop","Pit Stop"],["podio","Pódio"]]);
+const tabsFor=()=>st.fam?[["fhoje","Família"],["fagenda","Agenda"],["fcontas","Contas"],["fsaude","Saúde"]]:[["hoje","Hoje"],["agenda","Agenda"],["fin","Finanças"],["familia","Casa"]].concat(me()==="ruth"?[["psi","Psi"],["cogna","Cogna"],["livros","Estante"]]:[["pitstop","Pit Stop"],["podio","Pódio"]]);
 I.psi='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M8 21h8M5 6v3a7 7 0 0 0 14 0V6"/></svg>';
-const TABICON={familia:"casa",meu:"livros"};
+const TABICON={familia:"casa",meu:"livros",fagenda:"agenda",fcontas:"fin"};
 I.podio='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21V11h6v10M3 21v-6h6M15 21v-8h6v8M2 21h20"/><path d="M12 3l1.2 2.4 2.6.4-1.9 1.8.5 2.6L12 9l-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z"/></svg>';
 function vMeu(){
   const seg=st.meuSeg==="cogna"?"cogna":"livros",h=seg==="cogna"?vCogna():vEstante();
@@ -962,6 +963,49 @@ function vPitStop(){
     <div class="pg"><b>💭 Pra pensar</b><p>${esc(v[5])}</p></div></div></section>
   <section class="blk"><button class="btn block ${ok?"ghost":""}" data-act="pitOk" data-d="${iso1}">${ok?"✓ Parada feita":"Fiz meu pit stop"}</button>
   <p class="muted" style="text-align:center;font-size:.84em;margin-top:8px">${seq?`🔥 ${seq} ${seq>1?"dias seguidos":"dia"} de pit stop`:"Marque quando ler pra acompanhar a sequência."}</p></section>`;
+}
+/* ================= VISÃO FAMÍLIA (botão lá em cima, ao lado de Ruth e Rê) ================= */
+I.fhoje=I.fhoje||'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6.2 5.3 5.3 0 0 1 21.3 12C19 16.6 12 21 12 21z"/></svg>';
+I.fsaude='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 11v6M9 14h6M9 8V5h6v3"/></svg>';
+const famIds=()=>S.pessoas.map(p=>p.id);
+const ehFam=q=>famIds().includes(q);
+function vFamHoje(){
+  const m=ym(today()),ids=famIds(),pend=contasDoMes(m,c=>ids.includes(c.pessoa)).filter(x=>!x.pago),prox=proximos(e=>ids.includes(e.quem),5);
+  let h=`<div class="hello"><div class="eyebrow">Quem a gente cuida</div><h1>Família</h1><p class="sub">Tudo da família num lugar só, separado das coisas do casal.</p></div>`;
+  h+=vFamilia(true).replace('<p class="sub" style="margin-top:12px">Contas, saúde e rotina das mães, num lugar só.</p>','');
+  h+=`<section class="blk"><div class="blkhead"><h2>Próximos compromissos</h2><button class="link" data-act="tab" data-tab="fagenda">Ver agenda</button></div>${prox.length?`<div class="list">${prox.map(evRow).join("")}</div>`:'<div class="empty">Nenhum compromisso da família marcado.</div>'}</section>`;
+  h+=`<section class="blk"><div class="blkhead"><h2>Contas a pagar (${pend.length})</h2><button class="link" data-act="tab" data-tab="fcontas">Ver todas</button></div>${pend.length?`<div class="list">${pend.slice(0,6).map(x=>contaRow(x,true)).join("")}</div>`:'<div class="empty">Tudo pago neste mês. 💜</div>'}</section>`;
+  return h;
+}
+function vFamAgenda(){
+  const s=hoje(),ids=famIds();let rows="";
+  for(let i=0;i<14;i++){const d=addDays(s,i),x=parse(d),its=itensDoDia(d).filter(it=>ids.includes(it.quem));
+    if(!its.length&&i>6)continue;
+    rows+=`<div class="item" style="align-items:flex-start">${dateBox(d)}<div class="grow" style="min-width:0"><div class="t" style="text-transform:capitalize">${i===0?"hoje":i===1?"amanhã":DIAS[x.getDay()]}</div>${its.length?its.map(it=>`<button class="row plain" data-act="${it.src==="rot"?"editRot":"editEv"}" data-id="${esc(it.id)}" style="gap:8px;margin-top:4px;width:100%;text-align:left"><i class="dot" style="background:var(--a-familia)"></i><span class="num muted" style="width:44px;flex:none">${esc(it.hora||"dia")}</span><span style="flex:1;min-width:0">${esc(it.titulo)} <span class="muted">· ${esc(nomeDe(it.quem))}</span></span></button>`).join(""):'<div class="muted" style="font-size:.9em;margin-top:4px">Livre</div>'}</div></div>`}
+  return `<div class="hello"><div class="eyebrow">Família</div><h1>Agenda</h1><p class="sub">Consultas, exames e rotinas da família nos próximos 14 dias.</p></div>
+  <section class="blk"><div class="btns" style="margin-bottom:10px">${S.pessoas.map(p=>`<button class="btn sm" data-act="novoEv" data-quem="${esc(p.id)}" data-area="familia">+ ${esc(p.nome)}</button>`).join("")}</div><div class="list">${rows}</div></section>`;
+}
+function vFamContas(){
+  const m=st.mes,ids=famIds(),cs=contasDoMes(m,c=>ids.includes(c.pessoa)),tot=cs.reduce((s,x)=>s+(+x.c.valor||0),0),pg=cs.filter(x=>x.pago).reduce((s,x)=>s+(+x.c.valor||0),0);
+  let h=`<div class="hello"><div class="eyebrow">Família</div><h1>Contas</h1></div><section class="blk">${monthNav("mes")}<div class="kpis">${kpi("Contas do mês",brl(tot))}${kpi("Já pago",brl(pg),"","pos")}${kpi("Falta pagar",brl(tot-pg),cs.filter(x=>!x.pago&&x.venc<hoje()).length?"tem conta atrasada":"",tot-pg>0?"neg":"")}</div></section>`;
+  S.pessoas.forEach(p=>{const ps=cs.filter(x=>x.c.pessoa===p.id),g=soma(movMes(m,l=>l.pessoa===p.id&&l.tipo==="despesa"));
+    h+=`<section class="blk"><div class="blkhead"><h2>${esc(p.nome)}</h2><span class="muted num" style="font-size:.9em">${ps.filter(x=>x.pago).length}/${ps.length} pagas</span></div>${ps.length?`<div class="list">${ps.map(x=>contaRow(x)).join("")}</div>`:'<div class="empty">Nenhuma conta neste mês.</div>'}
+    ${g?`<p class="sub" style="font-size:.9em;margin-top:8px">Total gasto no mês com ${esc(p.nome)}: <b class="num">${brl(g)}</b></p>`:""}
+    <div class="btns" style="margin-top:8px"><button class="btn sm" data-act="novaConta" data-pessoa="${esc(p.id)}">Nova conta</button><button class="btn ghost sm" data-act="lancPessoa" data-id="${esc(p.id)}">Lançar outro gasto</button></div></section>`});
+  return h+'<p class="hint">As contas da família não entram no acerto do casal.</p>';
+}
+function vFamSaude(){
+  let h=`<div class="hello"><div class="eyebrow">Família</div><h1>Saúde</h1><p class="sub">Remédios de hoje, consultas e medições.</p></div>`;
+  S.pessoas.forEach(p=>{const id=p.id,t=tomadas(id),ds=doses(id),med=S.medicoes.filter(x=>x.pessoa===id).sort((a,b)=>String(b.data).localeCompare(String(a.data)))[0],cons=proximos(e=>e.quem===id,2);
+    h+=`<section class="blk"><div class="blkhead"><h2>${esc(p.nome)}</h2><button class="link" data-act="openPessoaSaude" data-id="${esc(id)}">Abrir</button></div>
+    ${ds.length?`<div class="list">${ds.map(d=>{const k=d.r.id+"_"+d.h,on=!!t.checks[k];return `<div class="item"><div class="datebox"><b class="num" style="font-size:1em">${esc(d.h)}</b></div><button class="plain grow" data-act="editRem" data-id="${esc(d.r.id)}"><div class="t">${esc(d.r.nome)}</div><div class="s">${esc(d.r.dose||"")}</div></button><button class="check ${on?"on":""}" data-act="tomar" data-p="${esc(id)}" data-k="${esc(k)}" aria-label="${on?"Desmarcar":"Marcar como tomado"}">${on?I.ok:""}</button></div>`}).join("")}</div>`:'<div class="empty">Nenhum remédio cadastrado.</div>'}
+    ${med?`<p class="sub" style="font-size:.9em;margin-top:8px">Última medição: <b class="num">${esc(med.pressao||"—")}${med.glicose?" · "+esc(med.glicose)+" mg/dL":""}</b> em ${parse(med.data).getDate()}/${pad(parse(med.data).getMonth()+1)}</p>`:""}
+    ${cons.length?`<p class="sub" style="font-size:.9em;margin-top:4px">Próxima consulta: ${esc(cons[0].titulo)}, ${parse(cons[0].data).getDate()}/${pad(parse(cons[0].data).getMonth()+1)}${cons[0].hora?" às "+esc(cons[0].hora):""}</p>`:""}
+    <div class="btns" style="margin-top:8px"><button class="btn sm" data-act="novoRem" data-p="${esc(id)}">Remédio</button><button class="btn ghost sm" data-act="novaMed" data-p="${esc(id)}">Anotar pressão</button><button class="btn ghost sm" data-act="novoEv" data-quem="${esc(id)}" data-area="familia">Consulta</button></div></section>`});
+  return h;
+}
+function menuFam(){
+  openSheet(`<h2>Adicionar na família</h2><div class="list" style="margin-top:14px">${S.pessoas.map(p=>`<div class="card" style="display:grid;gap:8px"><b>${esc(p.nome)}</b><div class="btns"><button class="btn sm" data-act="novaConta" data-pessoa="${esc(p.id)}">Conta</button><button class="btn ghost sm" data-act="lancPessoa" data-id="${esc(p.id)}">Gasto</button><button class="btn ghost sm" data-act="novoEv" data-quem="${esc(p.id)}" data-area="familia">Compromisso</button><button class="btn ghost sm" data-act="novoRem" data-p="${esc(p.id)}">Remédio</button></div></div>`).join("")}<button class="btn ghost block" data-act="novaPessoa">Adicionar pessoa</button></div>`);
 }
 /* ================= HOJE ================= */
 function avisoBar(){const eu=donoCel(),o=eu==="ruth"?"pro Rê":"pra Ruth",mp=meuPush(),novos=S.recados.filter(x=>x.para===eu&&!x.teste&&x.de!==eu&&Date.now()-new Date(x.criado)<36e5*24).length;
@@ -2139,8 +2183,8 @@ function render(){
   pendingRender=false;try{syncCaixas();migrarPlataformas();migrarFaturas();migrarItauImport();migrarAntecip();curarPush()}catch(e){console.error(e)}
   PRIV=lsGet("nd_ocultar",false)===true&&(st.tab==="fin"||st.tab==="cogna"||st.tab==="hoje"||!!(st.sub&&["carro","box"].includes(st.sub.k)));
   document.body.dataset.perfil=st.perfil;
-  const fam=st.tab==="familia"&&(st.casaSeg==="familia"||(st.sub&&st.sub.k==="pessoa"));document.body.dataset.area=fam?"familia":"";
-  document.querySelectorAll(".perfis button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.p===st.perfil));const f=fotoDe(b.dataset.p),nm=b.dataset.p==="ruth"?"Ruth":"Rê";b.innerHTML=(f?`<img class="mini" src="${f}" alt="">`:"")+nm});
+  const fam=st.fam||st.tab==="familia"&&(st.casaSeg==="familia"||(st.sub&&st.sub.k==="pessoa"));document.body.dataset.area=fam?"familia":"";
+  document.querySelectorAll(".perfis button").forEach(b=>{const q=b.dataset.p;b.setAttribute("aria-pressed",String(q==="familia"?st.fam:!st.fam&&q===st.perfil));if(q==="familia"){b.innerHTML="💜 Família";return}const f=fotoDe(q),nm=q==="ruth"?"Ruth":"Rê";b.innerHTML=(f?`<img class="mini" src="${f}" alt="">`:"")+nm});
   if(st.tab==="meu"){st.tab=st.meuSeg==="cogna"?"cogna":"livros"}
   const tl=tabsFor();if(!tl.some(([k])=>k===st.tab)){st.tab="hoje";st.sub=null}
   $("#tabs").innerHTML=tl.map(([k,t])=>`<button data-act="tab" data-tab="${k}" ${st.tab===k?'aria-current="page"':""}>${I[TABICON[k]||k]}<span>${t}</span></button>`).join("");
@@ -2150,6 +2194,7 @@ function render(){
   else if(st.sub&&st.sub.k==="carro")h=vCarro(st.sub.id);
   else if(st.sub&&st.sub.k==="box")h=vBox(st.sub.id);
   else if(st.sub&&st.sub.k==="pessoa")h=vPessoa(st.sub.id);
+  else if(st.fam)h=st.tab==="fagenda"?vFamAgenda():st.tab==="fcontas"?vFamContas():st.tab==="fsaude"?vFamSaude():vFamHoje();
   else h=st.tab==="fin"?vFin():st.tab==="agenda"?vAgenda():st.tab==="familia"?vCasa():st.tab==="podio"?vPodio():st.tab==="pitstop"?vPitStop():st.tab==="psi"?vPsi():st.tab==="cogna"?vCogna():st.tab==="livros"?vEstante():vHoje();
   h+=`<p class="sync ${mode==="shared"?"on":""}"><i></i>${mode==="shared"?"Compartilhado: o que um lança, o outro vê":"Conectando…"}</p>`;
   $("#app").innerHTML=h;
@@ -2407,6 +2452,7 @@ function formSem(s){
 }
 function menuAdd(){
   const sub=st.sub;
+  if(st.fam&&!sub){menuFam();return}
   if(sub&&sub.k==="carro"){formLanc(null,{carroId:sub.id,cat:"Combustível",divisao:"meio"});return}
   if(sub&&sub.k==="estagio"){formHora();return}
   if(sub&&sub.k==="box"){formConta(null,{caixinha:sub.id});return}
@@ -2618,7 +2664,7 @@ let tt;function toast(m){let t=$(".toast");if(!t){t=document.createElement("div"
 /* ================= cliques ================= */
 const top0=()=>window.scrollTo(0,0);
 document.addEventListener("click",e=>{
-  const pb=e.target.closest(".perfis button");if(pb){st.perfil=pb.dataset.p;lsSet("nd_perfil",st.perfil);render();top0();return}
+  const pb=e.target.closest(".perfis button");if(pb){if(pb.dataset.p==="familia"){if(!st.fam){st.fam=true;st.tab="fhoje";st.sub=null}}else{if(st.fam){st.fam=false;st.tab="hoje";st.sub=null}st.perfil=pb.dataset.p;lsSet("nd_perfil",st.perfil)}lsSet("nd_fam",st.fam);render();top0();return}
   const a=e.target.closest("[data-act]");if(!a)return;
   const act=a.dataset.act,id=a.dataset.id,D=a.dataset;
   if(act==="closeBg"){if(e.target===a)closeSheet();return}
@@ -2655,7 +2701,8 @@ document.addEventListener("click",e=>{
     verDia:()=>{st.tab="agenda";st.sub=null;st.agView="hoje";st.agDia=D.d;render();top0()},
     openBox:()=>{st.sub={k:"box",id:D.k};render();top0()},novaCaixa:()=>formCaixa(),editCaixa:()=>formCaixa(D.k),
     openCarro:()=>{st.sub={k:"carro",id};st.mes=ym(today());render();top0()},
-    openPessoa:()=>{st.tab="familia";st.casaSeg="familia";st.sub={k:"pessoa",id};st.pSeg="contas";st.mes=ym(today());render();top0()},
+    openPessoaSaude:()=>{if(!st.fam){st.tab="familia";st.casaSeg="familia"}st.sub={k:"pessoa",id};st.pSeg="saude";render();top0()},
+    openPessoa:()=>{if(!st.fam){st.tab="familia";st.casaSeg="familia"}st.sub={k:"pessoa",id};st.pSeg="contas";st.mes=ym(today());render();top0()},
     novoAcerto:()=>formAcerto(),
     editLanc:()=>{const l=S.lanc.find(x=>x.id===id);if(l)(l.tipo==="acerto"?formAcerto(l):formLanc(l))},
     novaConta:()=>formConta(null,Object.assign({},D.caixa?{caixinha:D.caixa}:{},D.carro?{carroId:D.carro}:{},D.pessoa?{pessoa:D.pessoa,caixinha:"familia"}:{})),
