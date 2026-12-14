@@ -2184,7 +2184,7 @@ function render(){
   PRIV=lsGet("nd_ocultar",false)===true&&(st.tab==="fin"||st.tab==="cogna"||st.tab==="hoje"||!!(st.sub&&["carro","box"].includes(st.sub.k)));
   document.body.dataset.perfil=st.perfil;
   const fam=st.fam||st.tab==="familia"&&(st.casaSeg==="familia"||(st.sub&&st.sub.k==="pessoa"));document.body.dataset.area=fam?"familia":"";
-  document.querySelectorAll(".perfis button").forEach(b=>{const q=b.dataset.p;b.setAttribute("aria-pressed",String(q==="familia"?st.fam:!st.fam&&q===st.perfil));if(q==="familia"){b.innerHTML="💜 Família";return}const f=fotoDe(q),nm=q==="ruth"?"Ruth":"Rê";b.innerHTML=(f?`<img class="mini" src="${f}" alt="">`:"")+nm});
+  document.querySelectorAll(".perfis button").forEach(b=>{const q=b.dataset.p;b.setAttribute("aria-pressed",String(q==="familia"?st.fam:!st.fam&&q===st.perfil));if(q==="familia"){b.innerHTML="Família";return}const f=fotoDe(q),nm=q==="ruth"?"Ruth":"Rê";b.innerHTML=(f?`<img class="mini" src="${f}" alt="">`:"")+nm});
   if(st.tab==="meu"){st.tab=st.meuSeg==="cogna"?"cogna":"livros"}
   const tl=tabsFor();if(!tl.some(([k])=>k===st.tab)){st.tab="hoje";st.sub=null}
   $("#tabs").innerHTML=tl.map(([k,t])=>`<button data-act="tab" data-tab="${k}" ${st.tab===k?'aria-current="page"':""}>${I[TABICON[k]||k]}<span>${t}</span></button>`).join("");
