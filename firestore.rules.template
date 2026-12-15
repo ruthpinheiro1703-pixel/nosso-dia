@@ -9,5 +9,19 @@ service cloud.firestore {
     match /{document=**} {
       allow read, write: if doCasal();
     }
+    // Atalho do iPhone (Apple Pay): só pode CRIAR uma compra nova, com o código secreto de quem pagou.
+    // Não lê nada e não mexe em mais nada. O código fica em config/atalho, que só o casal vê.
+    match /applepay/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['quem', 'chave', 'valor', 'loja', 'cartao', 'quando', 'parcelas'])
+        && request.resource.data.quem in ['ruth', 'renan']
+        && request.resource.data.chave is string
+        && request.resource.data.chave.size() >= 20
+        && request.resource.data.chave == get(/databases/$(database)/documents/config/atalho).data[request.resource.data.quem]
+        && request.resource.data.get('valor', '').size() < 40
+        && request.resource.data.get('loja', '').size() < 200
+        && request.resource.data.get('cartao', '').size() < 120
+        && request.resource.data.get('quando', '').size() < 60
+        && request.resource.data.get('parcelas', '').size() < 6;
+    }
   }
 }

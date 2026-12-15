@@ -700,7 +700,7 @@ const FRASES_RE=[
 function fraseDia(lista,d,sal){const n=lista.length,y=d.getFullYear(),doy=Math.floor((d-new Date(y,0,0))/864e5);let a=(y*2654435761+sal)>>>0;const ord=[...Array(n).keys()];for(let i=n-1;i>0;i--){a=(a*1103515245+12345)>>>0;const j=a%(i+1);[ord[i],ord[j]]=[ord[j],ord[i]];}const ciclo=Math.floor(doy/n),pos=(doy+ciclo*7)%n;return lista[ord[pos]];}
 
 /* ================= dados ================= */
-const COLS=["cartoes","lanc","contas","eventos","rotinas","carros","pessoas","remedios","medicoes","tomadas","semestres","horas","perfis","cartao","livros","compras","cogna","config","psi","push","recados"];
+const COLS=["cartoes","lanc","contas","eventos","rotinas","carros","pessoas","remedios","medicoes","tomadas","semestres","horas","perfis","cartao","livros","compras","cogna","config","psi","push","recados","applepay"];
 const S={};COLS.forEach(c=>S[c]=[]);
 let db=null,mode="local",loaded=false;
 function loadLocal(){COLS.forEach(c=>S[c]=lsGet("nd2_"+c,[]))}
@@ -725,7 +725,8 @@ async function initStore(){
   const timer=setTimeout(()=>{if(!loaded){loaded=true;render();toast("A sincronização está lenta. Os dados aparecem assim que chegarem.")}},10000);
   COLS.forEach(c=>db.collection(c).onSnapshot(snap=>{
     S[c]=snap.docs.map(x=>Object.assign({id:x.id},x.data()));
-    got.add(c);if(got.size===COLS.length&&!loaded){loaded=true;clearTimeout(timer);setTimeout(()=>{try{seedListas()}catch(e){}try{backupAuto()}catch(e){}},1500)}
+    got.add(c);if(got.size===COLS.length&&!loaded){loaded=true;clearTimeout(timer);setTimeout(()=>{try{seedListas()}catch(e){}try{backupAuto()}catch(e){}try{ingerirAP()}catch(e){}},1500)}
+    if(c==="applepay"&&loaded)setTimeout(ingerirAP,300);
     if(!sheetOpen())render();else pendingRender=true;
   },err=>{clearTimeout(timer);loaded=true;toast("Erro ao sincronizar: "+(err&&err.message||""));render()}));
 }
@@ -1536,6 +1537,7 @@ function vFin(){
   let h=`<div class="hello"><div class="eyebrow">${me()==="renan"?"Box financeiro":"Livro-caixa"}</div><h1>Finanças</h1></div>${olhoBtn()}
   <div class="seg" role="group" aria-label="Partes das finanças">${segs.map(([k,t])=>`<button data-act="seg" data-seg="${k}" aria-pressed="${st.finSeg===k}">${t}</button>`).join("")}</div>`;
   const casal=l=>doCasal(l);
+  if(st.finSeg==="geral"||st.finSeg==="lanc")h+=apConferirHtml();
   if(st.finSeg==="geral"){
     const m=st.mes,mv=movMes(m,casal),desp=mv.filter(x=>x.lanc.tipo==="despesa"),rec=mv.filter(x=>x.lanc.tipo==="receita");
     const cm=contasDoMes(m,c=>!c.pessoa&&!ehFatura(c)),pagas=cm.filter(x=>x.pago),tot=soma(desp);
@@ -2300,7 +2302,7 @@ function formLanc(l,preset){
       const dono=chipVal(root,"dono")||"casal",pess=getPess(),outro=dono==="outro"?val(root,"#lOutro").trim():"",car=root.querySelector("#lCarro")?val(root,"#lCarro"):"";
       if(dono==="outro"&&!outro){toast("Escreva de quem é");return}
       let catV=val(root,"#lCat");if(catV==="__outro"){catV=val(root,"#lCatTxt").trim();if(!catV){toast("Escreva a categoria");return}}
-      const o=Object.assign({},l,{tipo,desc:val(root,"#lDesc").trim(),valor:r2(v),data:val(root,"#lData"),cat:catV,dono:pess?null:dono,outro:outro||null,pagoPor:chipVal(root,"pagoPor")||me(),divisao:tipo==="despesa"&&!pess&&!outro?chipVal(root,"divisao"):null,parcelas:np,pessoa:pess||null,carroId:car||null,km:val(root,"#lKm")||null,cartao:tipo==="despesa"?(val(root,"#lCart")||null):null,fatura:tipo==="despesa"&&val(root,"#lCart")?faturaDe(val(root,"#lCart"),val(root,"#lData")):null,caixinha:tipo==="despesa"?cxDe(root,"#lCx","#lCxN"):null,exemplo:false});
+      const o=Object.assign({},l,{tipo,desc:val(root,"#lDesc").trim(),valor:r2(v),data:val(root,"#lData"),cat:catV,dono:pess?null:dono,outro:outro||null,pagoPor:chipVal(root,"pagoPor")||me(),divisao:tipo==="despesa"&&!pess&&!outro?chipVal(root,"divisao"):null,parcelas:np,pessoa:pess||null,carroId:car||null,km:val(root,"#lKm")||null,cartao:tipo==="despesa"?(val(root,"#lCart")||null):null,fatura:tipo==="despesa"&&val(root,"#lCart")?faturaDe(val(root,"#lCart"),val(root,"#lData")):null,caixinha:tipo==="despesa"?cxDe(root,"#lCx","#lCxN"):null,exemplo:false});if(o.conferir)o.conferir=false;
       save("lanc",o);closeSheet();if(o.cartao&&o.fatura&&o.fatura!==String(o.data).slice(0,7))toast((novo?"Lançado":"Salvo")+" · no cartão cai na fatura de "+monthLabel(o.fatura));else toast(novo?"Lançado":"Salvo");avisoLimite(o);
     });
     wireDelete(root,()=>{apagarLanc(l);toast("Apagado")});
@@ -2553,6 +2555,70 @@ function formAvisos(){
     const o=root.querySelector("#avOff");if(o)o.addEventListener("click",async()=>{try{const reg=await navigator.serviceWorker.ready,s=await reg.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}if(mp)remove("push",mp.id);lsSet("nd_pushId",null);closeSheet();toast("Avisos desligados neste celular")});
   });
 }
+
+/* ================= Apple Pay (atalho do iPhone) ================= */
+const AP_URL="https://firestore.googleapis.com/v1/projects/"+((window.NOSSO_DIA_FIREBASE||{}).projectId||"nosso-dia-7ef46")+"/databases/(default)/documents/applepay?key="+((window.NOSSO_DIA_FIREBASE||{}).apiKey||"");
+function apNum(s){s=String(s==null?"":s).replace(/[^\d,.\-]/g,"");if(!s)return 0;const c=s.lastIndexOf(","),d=s.lastIndexOf(".");
+  if(c>=0&&d>=0)s=c>d?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"");
+  else if(c>=0)s=s.replace(/\./g,"").replace(",",".");
+  else if(d>=0&&/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");
+  return Math.abs(parseFloat(s)||0)}
+const AP_MES={jan:1,fev:2,mar:3,abr:4,mai:5,jun:6,jul:7,ago:8,set:9,out:10,nov:11,dez:12};
+function apData(s){s=String(s||"").trim();let m;
+  if((m=s.match(/^(\d{4})-(\d{2})-(\d{2})/)))return m[1]+"-"+m[2]+"-"+m[3];
+  if((m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/)))return (m[3].length===2?"20"+m[3]:m[3])+"-"+pad(+m[2])+"-"+pad(+m[1]);
+  if((m=s.toLowerCase().match(/(\d{1,2})\s*(?:de\s*)?([a-zç]{3})[a-zç.]*\s*(?:de\s*)?(\d{4})/))&&AP_MES[m[2]])return m[3]+"-"+pad(AP_MES[m[2]])+"-"+pad(+m[1]);
+  return hoje()}
+const apHora=s=>{const m=String(s||"").match(/[T\s](\d{1,2}):(\d{2})/);return m?pad(+m[1])+":"+m[2]:""};
+const apNorm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+function apCartao(nome,quem){const n=apNorm(nome);if(!n)return null;const L=cartoesList();
+  const meu=L.filter(c=>!c.dono||c.dono===quem),achou=meu.concat(L).find(c=>{const cn=apNorm(c.nome);return cn&&(n.includes(cn)||cn.includes(n))});if(achou)return achou.id;
+  if(/\bitau\b/.test(n))return L.some(c=>c.id==="itau")?"itau":null;
+  if(/\bnu\b|nubank|ultravioleta/.test(n)){const id=quem==="renan"?"nubank-re":"nubank";return L.some(c=>c.id===id)?id:(L.find(c=>/nubank/i.test(c.nome||"")&&c.dono===quem)||{}).id||null}
+  const pal=n.split(" ").filter(w=>w.length>=4);const p2=meu.find(c=>pal.some(w=>apNorm(c.nome).includes(w)));return p2?p2.id:null}
+const AP_CAT=[["Mercado",/mercad|supermerc|atacad|assai|carrefour|pao de acucar|extra |hortifrut|sacolao|padaria|acougue|feira|dia brasil|oba /],["Restaurante",/restaur|lanchon|burger|mc ?donald|bk |subway|pizza|ifood|cafe|cafeteria|bar |sorvet|starbucks|outback|habib|spoleto|giraffas|coco bambu|madero/],["Saúde",/farma|drogar|droga |raia|drogasil|pacheco|pague menos|panvel|clinica|laborat|hospital|odonto/],["Transporte",/posto|shell|ipiranga|petrobras|\bbr\b|combust|uber|\b99\b|estacion|sem parar|pedagio|metro|onibus/],["Roupas",/renner|riachuelo|c ?& ?a\b|zara|hering|shein|marisa|centauro|netshoes|calcad|roupa/],["Lazer",/cinema|cinemark|kinoplex|ingresso|show|teatro|parque/]];
+function apCat(loja){const n=" "+apNorm(loja)+" ";const k=catPorDesc(loja);if(k)return k;for(const [c,re] of AP_CAT)if(re.test(n))return c;return "Outros"}
+const apFeitos=new Set();
+function ingerirAP(){
+  if(!loaded||mode!=="shared"||!S.applepay||!S.applepay.length)return;const novos=[];
+  S.applepay.forEach(x=>{if(apFeitos.has(x.id))return;apFeitos.add(x.id);
+    const id="ap-"+x.id,quem=x.quem==="renan"?"renan":"ruth";
+    if(!S.lanc.some(l=>l.id===id)){const v=apNum(x.valor);
+      if(v>0){const data=apData(x.quando),cartao=apCartao(x.cartao,quem),np=Math.max(1,Math.min(48,parseInt(String(x.parcelas||"1").replace(/\D/g,""))||1)),loja=String(x.loja||"").trim().slice(0,80)||"Compra no Apple Pay";
+        save("lanc",{id,tipo:"despesa",desc:loja,valor:r2(v),data,hora:apHora(x.quando)||null,cat:apCat(loja),dono:quem,pagoPor:quem,divisao:quem,parcelas:np,cartao:cartao||null,fatura:cartao?faturaDe(cartao,data):null,caixinha:null,applePay:true,conferir:true,cartaoAP:String(x.cartao||"").slice(0,60)||null,exemplo:false});novos.push(loja)}}
+    remove("applepay",x.id)});
+  if(novos.length)toast(novos.length===1?"🍏 Entrou do Apple Pay: "+novos[0]:"🍏 "+novos.length+" compras do Apple Pay entraram");
+}
+function apConferirHtml(){
+  const L=S.lanc.filter(l=>l.conferir&&l.applePay).sort((a,b)=>String(b.data+(b.hora||"")).localeCompare(String(a.data+(a.hora||""))));if(!L.length)return "";
+  const cn=id=>(cartoesList().find(c=>c.id===id)||{}).nome;
+  return `<section class="blk"><div class="card" style="display:grid;gap:10px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>🍏 Do Apple Pay · pra conferir (${L.length})</b>${L.length>1?`<button type="button" class="btn ghost sm" data-act="apTodos">Tudo certo</button>`:""}</div>
+  <p class="hint" style="margin:0">Entraram sozinhas. Diga se é só de quem pagou ou dos dois. Se foi parcelado ou o cartão não bateu, toque em Editar.</p>
+  ${L.map(l=>`<div style="display:grid;gap:6px;border-top:1px solid var(--line,rgba(127,127,127,.2));padding-top:8px"><div class="row" style="justify-content:space-between;gap:8px"><div style="min-width:0"><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.desc)}</div><div class="s" style="font-size:.82em;opacity:.8">${esc(l.data.slice(8,10)+"/"+l.data.slice(5,7))}${l.hora?" "+esc(l.hora):""} · ${esc(nomeDe(l.pagoPor))} · ${esc(cn(l.cartao)||(l.cartaoAP?l.cartaoAP+" (sem cartão no app)":"sem cartão"))}${(+l.parcelas||1)>1?" · "+l.parcelas+"x":""}</div></div><b style="white-space:nowrap">${brl(l.valor)}</b></div>
+  <div class="btns"><button type="button" class="btn sm" data-act="apOk" data-k="meu" data-id="${esc(l.id)}" style="flex:1">Só ${l.pagoPor==="renan"?"do Rê":"da Ruth"}</button><button type="button" class="btn sm" data-act="apOk" data-k="casal" data-id="${esc(l.id)}" style="flex:1">Dos dois</button><button type="button" class="btn ghost sm" data-act="editLanc" data-id="${esc(l.id)}">Editar</button></div></div>`).join("")}</div></section>`;
+}
+function apCorpo(quem,chave){return JSON.stringify({fields:{quem:{stringValue:quem},chave:{stringValue:chave},valor:{stringValue:"VALOR"},loja:{stringValue:"LOJA"},cartao:{stringValue:"CARTAO"},quando:{stringValue:"DATA"},parcelas:{stringValue:"1"}}})}
+async function formApplePay(){
+  const eu=donoCel(),cfg=S.config.find(x=>x.id==="atalho")||{id:"atalho"};let chave=cfg[eu];
+  if(!chave){const a=new Uint8Array(18);crypto.getRandomValues(a);chave=[...a].map(b=>b.toString(16).padStart(2,"0")).join("");await save("config",Object.assign({},cfg,{id:"atalho",[eu]:chave}))}
+  const corpo=apCorpo(eu,chave),nm=eu==="ruth"?"Ruth":"Rê";
+  const passo=(n,t)=>`<div class="card" style="padding:12px 14px;display:grid;gap:6px"><b>${n}</b><div style="font-size:.92em;line-height:1.45">${t}</div></div>`;
+  openSheet(`<h2>🍏 Apple Pay no Nosso Dia</h2><div class="form">
+  <p class="hint">Toda vez que ${eu==="ruth"?"você":"o Rê"} pagar por aproximação com o iPhone ou o relógio, a compra entra sozinha em Finanças como gasto ${eu==="ruth"?"da Ruth":"do Rê"}, com valor, loja, cartão e dia. Depois é só conferir. Este passo a passo é do celular ${eu==="ruth"?"da Ruth":"do Rê"}: o outro faz no celular dele, entrando com o e-mail dele.</p>
+  ${passo("1. Crie a automação","Abra o app <b>Atalhos</b> › <b>Automação</b> › <b>+</b> › <b>Transação</b>. Marque seus cartões, deixe <b>Executar Imediatamente</b> e toque em <b>Seguinte</b> › <b>Novo Atalho em Branco</b>.")}
+  ${passo("2. Ação Texto",`Busque a ação <b>Texto</b> e cole dentro dela o texto abaixo:<button type="button" class="btn sm" id="apCp2" style="display:block;margin:6px 0">Copiar texto</button><code style="display:block;font-size:.72em;word-break:break-all;opacity:.75;max-height:84px;overflow:auto">${esc(corpo)}</code>`)}
+  ${passo("3. Troque as 4 palavras em maiúsculo","No texto colado, toque e segure cada palavra, apague e coloque a variável certa (aparece em cima do teclado ou em <b>Variável</b>):<br>• <b>VALOR</b> › Entrada do Atalho › <b>Valor</b><br>• <b>LOJA</b> › Entrada do Atalho › <b>Comerciante</b> (o nome da loja)<br>• <b>CARTAO</b> › Entrada do Atalho › <b>Cartão ou Passe</b><br>• <b>DATA</b> › <b>Data Atual</b> (toque nela e escolha o formato <b>ISO 8601</b>)<br>Os nomes podem variar um pouco conforme o iOS. Deixe as aspas em volta de cada uma.")}
+  ${passo("4. Ação Obter Conteúdo do URL",`Busque <b>Obter Conteúdo do URL</b> e cole este endereço:<button type="button" class="btn sm" id="apCp1" style="display:block;margin:6px 0">Copiar endereço</button>Toque na setinha (›) dela e ajuste:<br>• Método: <b>POST</b><br>• Cabeçalhos: <b>Adicionar</b> › chave <b>Content-Type</b>, texto <b>application/json</b><br>• Corpo da Solicitação: <b>Arquivo</b> › escolha a variável <b>Texto</b>`)}
+  ${passo("Se quiser: perguntar as parcelas","Antes do Texto, adicione <b>Solicitar Entrada</b> (tipo Número, pergunta “Quantas parcelas?”, padrão 1) e, no texto, troque o <b>1</b> de “parcelas” pela variável <b>Entrada Fornecida</b>. Sem isso, a compra entra à vista e você muda em Editar.")}
+  ${passo("5. Pronto","Toque em <b>OK</b>. Na próxima compra por aproximação, abra o Nosso Dia: ela aparece em Finanças em “Do Apple Pay · pra conferir”. Cartão físico e compra pela internet não disparam o atalho.")}
+  <p class="hint">O texto tem um código só seu (${nm}). Ele só serve para mandar compras pro app, não abre nem lê nada. Não mande print dele pra ninguém.</p>
+  <button type="button" class="btn ghost block" data-act="close">Fechar</button></div>`,root=>{
+    const cp=(t,ok)=>{const done=()=>toast(ok);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>fallback());else fallback();
+      function fallback(){const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){toast("Não consegui copiar")}ta.remove()}};
+    root.querySelector("#apCp1").addEventListener("click",()=>cp(AP_URL,"Endereço copiado"));
+    root.querySelector("#apCp2").addEventListener("click",()=>cp(corpo,"Texto copiado"));
+  });
+}
 function formRecado(){
   const eu=donoCel(),outro=eu==="ruth"?"renan":"ruth",nm=outro==="ruth"?"a Ruth":"o Rê",temSub=avisosDe(outro);
   const ult=S.recados.filter(x=>!x.teste&&(x.para===eu||x.de===eu)).sort((a,b)=>String(b.criado).localeCompare(String(a.criado))).slice(0,6);
@@ -2575,11 +2641,13 @@ function ajustes(){
     <p class="sub">Para usar no iPhone como app: abra o link no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início".</p><label class="btn ghost block" for="bkIn" style="text-align:center">Importar backup (.json)</label><input id="bkIn" type="file" style="position:absolute;opacity:0;width:1px;height:1px"><button class="btn ghost block" type="button" onclick="ndSair()">Sair desta conta</button>
     <b>Avisos e recados</b>
     <div class="btns"><button type="button" class="btn ghost" id="ajAv" style="flex:1">🔔 ${meuPush()?"Avisos: ligados":"Avisos no celular"}</button><button type="button" class="btn ghost" id="ajRec" style="flex:1">💌 Recadinho</button></div>
+    <b>Compras do Apple Pay</b>
+    <button type="button" class="btn ghost block" id="ajAP">🍏 Lançar sozinho quando pagar com o iPhone</button>
     <b>Segurança</b>
     <div class="btns"><button type="button" class="btn ghost" id="ajTrava" style="flex:1">${LOCK()&&LOCK().pin?"Trava: ligada":"Trava com Face ID ou PIN"}</button><button type="button" class="btn ghost" id="ajBk" style="flex:1">Backup</button></div>
     ${ex?`<button class="btn danger block" id="clrEx">Apagar os ${ex} dados de exemplo</button>`:'<p class="muted">Nenhum dado de exemplo guardado.</p>'}
     <button class="btn ghost block" data-act="close">Fechar</button></div>`,root=>{
-    root.querySelector("#ajTrava").addEventListener("click",formTrava);root.querySelector("#ajAv").addEventListener("click",formAvisos);root.querySelector("#ajRec").addEventListener("click",formRecado);root.querySelector("#ajBk").addEventListener("click",formBackups);
+    root.querySelector("#ajTrava").addEventListener("click",formTrava);root.querySelector("#ajAv").addEventListener("click",formAvisos);root.querySelector("#ajRec").addEventListener("click",formRecado);root.querySelector("#ajBk").addEventListener("click",formBackups);root.querySelector("#ajAP").addEventListener("click",formApplePay);
     const bk=root.querySelector("#bkIn");if(bk)bk.addEventListener("change",async()=>{const f=bk.files&&bk.files[0];if(!f)return;try{const o=JSON.parse(await f.text());toast("Importando…");const n=await window.ndImportar(o,k=>{if(k%25===0)toast("Importados "+k)});toast(n+" itens importados")}catch(e){toast("Não consegui importar: "+(e&&e.message||""))}});
     root.querySelectorAll("[data-fotoin]").forEach(fi=>fi.addEventListener("change",()=>{const f=fi.files&&fi.files[0];if(f)enviarFoto(f,fi.dataset.fotoin)}));
     root.querySelectorAll("[data-fotodel]").forEach(fd=>fd.addEventListener("click",()=>{save("perfis",{id:fd.dataset.fotodel,fotoId:null});closeSheet();toast("Foto removida")}));
@@ -2706,6 +2774,8 @@ document.addEventListener("click",e=>{
     psiPauta:()=>{const x=S.psi.find(y=>y.id===id);if(x)save("psi",Object.assign({},x,{feito:!x.feito}))},
     psiEntOk:()=>{const x=S.psi.find(y=>y.id===id);if(x)save("psi",Object.assign({},x,{feito:!x.feito}))},
     seg:()=>{st.finSeg=D.seg;render()},
+    apOk:()=>{const l=S.lanc.find(x=>x.id===id);if(!l)return;const q=l.pagoPor,o=Object.assign({},l,{conferir:false});if(D.k==="casal"){o.dono="casal";o.divisao="meio"}else{o.dono=q;o.divisao=q}save("lanc",o);toast(D.k==="casal"?"Conferido · dos dois":"Conferido")},
+    apTodos:()=>{S.lanc.filter(l=>l.conferir&&l.applePay).forEach(l=>save("lanc",Object.assign({},l,{conferir:false})));toast("Tudo conferido")},
     pSeg:()=>{st.pSeg=D.seg;render()},
     agView:()=>{st.agView=D.v;render()},
     filtro:()=>{const all=Object.keys(AREAS);let f=st.filtro?st.filtro.slice():all.slice();if(f.includes(D.a))f=f.filter(x=>x!==D.a);else f.push(D.a);if(!f.length||f.length===all.length)f=null;st.filtro=f;lsSet("nd_filtro",f);render()},
