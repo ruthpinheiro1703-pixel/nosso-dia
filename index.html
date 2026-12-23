@@ -725,7 +725,7 @@ async function initStore(){
   const timer=setTimeout(()=>{if(!loaded){loaded=true;render();toast("A sincronização está lenta. Os dados aparecem assim que chegarem.")}},10000);
   COLS.forEach(c=>db.collection(c).onSnapshot(snap=>{
     S[c]=snap.docs.map(x=>Object.assign({id:x.id},x.data()));
-    got.add(c);if(got.size===COLS.length&&!loaded){loaded=true;clearTimeout(timer);setTimeout(()=>{try{seedListas()}catch(e){}try{backupAuto()}catch(e){}try{ingerirAP()}catch(e){}},1500)}
+    got.add(c);if(got.size===COLS.length&&!loaded){loaded=true;clearTimeout(timer);setTimeout(()=>{try{seedListas()}catch(e){}try{backupAuto()}catch(e){}lancarPedido().catch(e=>console.error(e));try{ingerirAP()}catch(e){}},1500)}
     if(c==="applepay"&&loaded)setTimeout(ingerirAP,300);
     if(!sheetOpen())render();else pendingRender=true;
   },err=>{clearTimeout(timer);loaded=true;toast("Erro ao sincronizar: "+(err&&err.message||""));render()}));
@@ -1800,6 +1800,30 @@ function migrarItauImport(){
   S.cartao.forEach(x=>{if(x.importado&&x.cartao==="itau"&&x.primeira&&!x.dataCompra&&!x.antecipacao){save("cartao",Object.assign({},x,{primeira:addMonths(x.primeira,-1),primeiraAntes:x.primeira}));n++}});
   save("config",{id:"migrItau1",n,quando:hoje()});
 }
+/* Lançamento único pedido pela Ruth em 23/12/2026 (cartão novo + compra + mensalidade).
+   Vai cifrado porque este repositório é público; a chave sai dos ids dos registros que já estão no app. Pode ser removido depois de aplicado. */
+const PEDIDO1=["YWPPNpu4m6lwiTav.3DpUMLCALYsA3s9p6Df4VfUUuXgaMomkERYjuxb7Ih0I5m3eT9W49hL+saQzA1Y52ptmgBGH++4pUPRT0uBpz/HM5zM7dX/xkmazFuEzh37Hd0Zc7rP1Kdd2VO+KQEJUPmHGrA4h8iH1O0Js0FEcirj73jKiOKW/H8FhwsSVZ3hNfJElSvbrchZAMIklTFZ6ppqEo5QpJlCEPgnZe30r46ZLGS+lGyGTRUp6pEHgnj0UkRWEGX6W4v0zy8QRI8EWZV04ooMQksdFCWeLrabIKACJ9RudRK8QSqKsX3rXi2rOHmAS/1rysAwW4L3u3JJErS7zCoiRdQa2VkVxjCHBdV3CBWXERMtMnx3MgRujCQUnG5YZH/IKlt+iIKnbd5uKRt7SX7FEmJ54eqbUjcviljLxvOwm/H0yu7LexTFiBZYdVnZ5NYcpHTccgMePU6Z76/YJvvEiPCeBvp9S9KXktAGyH8gSYrjzd5WdmlxNPVHvH0IRm2UJRUc+mk5RRF8QWGwlrv1AHk4l9aJjiUIqQxxkKTveA/1STMyUJ/XDG09T3kMZidbCoMcM9UIPCgr5xYzI2Ha2pdNmTnJ+t/stkhuT6Nlq3sio1OHbJmkwx5Erwg3oxV37aeCMC3jF2lkbvmFxYHHWxO6/zEghNK3D8OxNjkhZAum4feYxe+lXZTzHHZ2z3SfeP8OzF2V2gQ2dI9LxFDM0KarjnK8Kb84f2YEYaC/F2jZWmkJZrLW62VeA7il7Ktk9XIW0/kHQoKDxfXn1N7vyQ84lGV6CAlspLcjq5wuWfLVFM16EEwKyj9i9judySJMKrkuJn5DA0h0Ij/ALy6bkc+Cna9GS5rr/zOAqkzkQHf/Iqo0BGUpuKA==","ml4hm0kLZxcfXtcn.P3CFoNMcQfGfSDDKGzFS42arHX977s+BVmN0QMBePLSP9M5VvjG5GnyhLk6Q/J8f0kBQjqHbjGqMOWVBedE30/6u3WAJ84p7ISkLecRcocmaetKeUijpkdCVICWKCGYdCixK8kES54Y2GgoLNFcDiy2JbE6VIZwPpf4l1zHLme/htbqUJBw+2FCCfMHDwlhLXRIC7bhoI/NrcHke8wm3/KFdZSpqA1LClopceLjUoTlf4uoZvpa4UL3J/uraFkhbBbZtG8S3rKR2WC9kyh0by/sBGxx8lbjEJ/gc9AREiPOo+QbdHv5vJG+96rH6+TNk0GrLdcIEDab1pZYFDd+bt+V1JRFGu0KPbYS5YBL/FB7AfSgEi1qPsK+jJFByLvOAQGD3tSSnJ9aRZ6onMe6APnem0MWlbySHPnbPdyazLJclvNimWGonKZ3a6JI7mUTm0K+acxCJbHwryLhqviZ5Nfd89dVi4pTOW5ePdBPcHc3VJEymZr94JPHL9Nb2Mu5BbMEc9gsoadLmRh3GBjKajFtTW4Moxn+TZsFo133adaNJTRDM3cnZsJupr07ip/PVCvf7e7AclCgp3wtVpdr58wjiBU1SzsQ2DxVYNMJzbfeVB8hjCg/jpbjZn8d3FsWQoFirouJ7PiL5sTtjJPNt76n6uw53/iafFFzSGiRVPNPrfg4dAfhEtuO3RPDLpscDk3If/RXBqEQKbZ3FxVPez8YYcf12ee+ZVMMiXsfgH/vHJGsXW4414lwRoAEad4qo4JHIr+fObUYt4SPteLxbQchkEZ+WH4M4PiG9JiMq5Y/3cOFERd5L9Jx7F/Igm7IQkq2bsROSm7mJKBhkIXpwed6iZG94TroDYtO6+YmTxg==","1TcpM/ysChejdSPe.+KgX94h/k31AfJxLKF8NLFUBYhbfXngFbNUTmMrCmptsm4XiEtr9wAzi5PlewZ//sxFAOvBEt21ib6W4LB5WbhJDQQa2svhFEoit4gbzlypv5MxHM482uptA0qVFpcGnzLlcBAPmQzffm5rjy1+Fy3EZk1JUrCBMcR6jkb5cAHHPaQAwwlYMEcUCmf+jjND/1Z1Ka1qi/Hl4dPn++HGAy728DjWHn6XMaM6hmHmwAS4nBdW8byMAvSg/983TNXkdWJO7E4AhZJ8Jq9Vb1B9hr3OJEeXtYx7tjYMTs03ywh7INhQ/fXt5IoncCzHMTeTa/4wZBXxn11NlK9VgvpMeux+HH7WHppvUNjjCWfEKWpRxvvl/lav2od7glcfPPAlo3LFEYGQs6TiI5LWfF8Y4VTKXcjbv+vVDzZ9KdvSgbmhD3u8w3+N42cxHcK0LrBdw5A5kLqRtspSsUEzt7YnXImemc8wjytoUp+qrPVq6boEsj7yxmvX2pXFjo9guimQHPZeM7H2TQRcXBuDQa4cF/7cVO5bXfcQmjZoZimlWdREeFpJx3JszXLfidzb/XJ0KGvcDeOVDQvf6s15MGkRNPTrkTQk62WbxAvlet2+pxyliG6mt0dm5pLgLovoRkgx4SDGdSI8q+wj8CXuKzyQwZMmN+KLhyGStgqv+OlBiLwU2V4fkbXvUCSB4TGLh1rRWMSzFejSknqhyrY6O/6UFiPz7AVHOECt2LeqrLkHVY7zL9l9ccmHynh2FshQhYW7McEtGc4NE41OqHoF1SvxAiRbb0ghNl27uwVYSgdtjie0Et9ATOog0L4P8LJVl45X7TQX3jWc4eSWWomIkF+/hG4eml/LHQ6uVQDiAnUfo7A==","GZIgkCmFpyPlz6Sl.WRqsTnclPShTi3kOlEhppolAUkm7VKmZKjDSORlk3fF2OWYpq5sq/hVUJPuIBE6cx0/P/+EOYJveBXq82LhbrFRtuR3r9aoRGzuxvjgN0gu9AHEx6oHwBdKCFTgPa8fA4RsFqg+4whyHdJOafkKHTPzO/F+27Q4tmznYKO7tO7xMJ1r0fx/Ur+I3MnUYbfcY1uyYQKdyjfffxEw7Zz5UWRtKCL99eF7c2EK0hQ+eWb54YOVmPXCqUbyTb7UZ7DYpLLVW7LwRdyi+3KS6PhIQvzLMJ9xTmJ5pp7cw8YVp4n3/9z9d0lvMK9VmLT+dIky8OKPn3lCLuMo14ek+oYmJJU3lk38c71TRrdbivwba64NaqxUBt6oF9fmqn2752A9y8XOFYhnjz7TqwPrvr52rPyOIOigwEHkEfMoWrOLQ4CJ+DJrRRDs6Y1S0/KqlX0PUW5i47Xqn4Sl1KAm0P4uaz5wNGpwpwC0VKlZnKylXfCoxYNDGfkiOrPW2D/jCQ5HMrbIaAilpH1hy/LRfCL52jMV5dadJH46t/X8ZzGhD6FmGdq8Mkeua4GM7VmlhnBq0TWOBm2A+5SJ8ippXGabwdKMK1ZzU/J4cADrr8cjNCkxbO/eELaYcILsRBmsdfodrxsZBdzDPGZqsLMWMDFyWDvKLG6jEnodcCHN5MkoFr9cWMCg+3yUVJWc90CYhJEZq4moRclSpjeP0CKegDa10OdO/skZfk3K0GkUEWkdQ8tShaKcO2PQA49StuIplo7mG1e98ZSRwWfNbGjvTl/RZJIdSuzqGuH6qIbS1adeIIqIcgO2osd/T3heZXnceuFVSA276WYsaLZ9FvjGUWxDcR5nluLcW4FXzqEG6YyzKDQ==","2rDfzBnaFr0IIZFg.TWfkuKdZYLvS1/LbjMyRExA1i0APb8A3ZIAjJtnqVmbU/3qyb8vJK9y2vc4d0kzK4EqDzSQPyQFkV5DHBcbDUKt0jyDbstuagMKdkiMbLrzJPVBNmVzCdYqTBcDTP5TmHw06jrcc0h78IdI/MpW0c4M90IEvfZZUa8W1xPjTGDbUq8a+pFwot5D5HEkEdRG7pLwPll8udsGNUn/Qa6V5z+q6892wgLgbMx3+p/QIM18ldS1NotCqDLPN0IgUl8ma0DfQvKGpc+ZCaBwWraH4Dpa7tTUP3GKbBWoAl6nU0uxB1iD1DiSmNfbH3BVOH+0BNe0CJ4hgNWFwRPSEdKc0ebSHfWg5U30ZULN/YUcAbiewlGpNEoYgm7wLMlx9B0LiywxhVm3j32rag1xM7UClkUAI4TzJ3aUcAFkoMbWodvuDtiyMHNbGdIZ7Il33t6AdBJnOeThuW/P4yKKVTMuIaA2MhXtjKCcrbRuvSWJdyCZys/eTFTjKu2jI/TwTb5W3+lU17wATOoViaIcC81ZI4JO7RWX4zSr/noY6JmFT2dh2JvDnY0jzOEymUACl2rjBeuTKp1Ck9R1NzRr3u1Ty5ytIufsIr46D8zK1ZxFwmsUIOZI+n65pizx6bYz4QtiX9UMddmW9N9be4M3yqF0SwREDVY3zW63S+pKOa7dx8tTMJDVN8jUkWyC9p5bJ4dR+GBIfAQungxEmAb/n5Tjr5xRH9k8K3G05X5hLmGkzxJmfPZHmY/SpUBwIeZZ9vPtUDqXGVYxnmE7Mb/5n2z6CeLp5j7ogHYoj2wt1q3FeBPQCRAmPcKHTcxeJpH+NCWQJBhkQa1mS6BXge7pF53kH0oqhJlK5aI4VrxtZ474EyQ==","pcWL78KiffUhv0Zt.AQKIY4aeeE8K6rOkpl0wJAj9c3YW9xUH4YPjvv/kazJkNtLDju9DO9k+bgPysccfwrMwoUc9GWhpZnKLK1dqCCnEPrTP5IvJPxPbvWUMN83OAdm7QaIP9MoKhb7gwXObX7n9tY9uHemhy6fzxB29JjaacUPzh46c/OZGhN/34q/cXTPjtpDJWKzWlDqaKSmsgMwmMBV+JYJY9VY6b6hbgTX1k/w4l4jLJDA+bfENnyYUm+NCzMvGE39meKzMXoVIc0CgEpLvTeyQWBlRrA10+TjkJ50whI4WopvcvhnwbctwF6MUY6kpUOVD3UqXV62+uVHCPhhbyuUbM2OgzfwXtLqVYLmM0X0MMU4Kpg1vx68jw/E5thzm5POhWMFIvp9JlW3TgZcHUMXFHzaRhhZbWD8U85GMu53Eo30oe36EncBVQbtvtwC9BOpzHNIxasyYy9oCgtOh966mglAeDUaZKwQVZ0C/otqVx0FlKgd+bTpkYLkhRjkd89XVKukVBmc9oJSUkd0SkA0UxUpJKAyjpxZpCKx46zgVZ+ChwIhmTUJng8IPFdrIN9KcRAXCbYhBhc0k9RYgOL4GAz53eYj0Mxf97s14GSzA8old+DkrRes7C3UI4Xt9Evxh9SdnaZFz46Js2+dGE+eUeYHykg92jUagiMe7PwD0brkwICzwGGOkRhQI5EkYpQ+dFgETtDG+Qfv+jM35u/Uno9BLHUxNo5/O/8DThVnbiQpG88jsCzaxCftpoHeRTYV4oknGxDdFIpOhXrtajmUHK1w/gLlt4lEPGjOzk/mDpvNYueDXY4yKTRI7ah67N4L7NTHqeXi8Z3un+cXMWMNPrAawYbZ0wYPFxgpX5MSXTids2ZLcAQ==","9rYUMzM2KPnYs4sR.BfFzaLJ1yLVYnlx5vUyxxAmfTEBPM2Khmb4bfdhuPuIhq3rIMS+0QMr/ajJKX6Cxuce2H7bJROF0aJiaP4B72sFrN3cxfpIUqzX1ooN2eREVztWX7jlesxnhX+bn9b//5dDUzOFGf+Fcy82KzSGKpLnKtmp/ewCqKl6Yw/FipYuspYl061KqgwD0wUHLE240jMDTFBhSo64nEpmXDosCQljpm9EXS66OKAWqUy/5NeoNrQlb3NQfGdB5/v8cdJRVyiZYX+89ug6lDchCIwLHBJPauwqctrPQ/5AD9ID8RPpsDM7j9irYfxWqaJM9/1kgAKQg2PXNmAlwNhOLnEbWw64UY/A02ZNvUaWWzvXj2ubjng0Gr+7la1TYsv59E9eELuaFKj16HS1/j8xvsmWf0q3fwiyfn8U4ZCy/oieJ0DdvZzFklchYv2VYRSMo0dtfcWxsAI7lq2fSQ9kjyYNXgyCZc0bLWqHWuYkGHFz7TWHzj9mTPJ7e4FI8KVH9xnSomZoQI+oDS9Mx2akKbW/npi7EAd8I0Z/FdEoQaLE6tMLS3HN+akmql6tuhytkUpkD2xIvMJTEdPz/FdmJGLbwq8OZ5pSHWvPVP9XXCP40o5ZqCmXvq2fqCvSk0h7wW8joDuIhNr0JPsrNYBCagLo5ks3pcuV7ZpemuZU4kuJxxt+Cnfelvi8+LuDdIGTA2bCykbmgOgbvFGHKR25m7gv2DtUf0cQISS+ifOHbgDlW3Ay8AJwiBD1dO6JZPhaFkEra+JlluAEWk5tObsllSWNeG84RZYqyIS80FBeEG2k/fOzE8hlfGkD7Ld4bYymhe9CAsf8VJH/lRt2sbcIaSox7JBg4OKsd2FhkiruSoFKzHQ==","KwXfY6S5wkMJFU8Z.ya8ubnvaJcVrVq1W+UJcGUF1K4qhHKgPfPZzMP9nBSabIcGQweHThVn3CBU1jF6XeT3xLg6j+RbRm17ukig8iv2bBs7G19+/tM1PFKnnYKRQmfDBqyB7518GkAd3LM4kucOSc/1PDP1OyuGk9nZlhS87cY2Zq0hGPjvV1CV7Mkov5UaGAS0XHyqjlM7GtlzV7KkgnwHdJVhNmgEi9vnpFfqwwabXY+FnGqZqGxIUPvswGFtN0LBtvTJ2LbL3n/U4BsnLMCuVsNRVkQuHM1LAf5cSzPIUCsHibn+sIn9dcPSWm46HxS1U1j6xS/1Rw1suJ6vWtesrgd4pepLviN0+tHmZNyVv441iU4VlKVAkn+SvGUrTBSvAtWnfbBY/m+i/al5uaFbbxy4OaxjVbJH/sT/TpyWcJDWbNnwmZvAS3yExMfDqPer7K5VbWTk/ZYEhlmh1Q9qlGTr2hBdwsvfrjo0Y5o7tl0ddG6viOws43yQXQNM5L/TY6qNL6ZDeNTqQuLVBbGHRe0bEyjEp4hejSRJ77ig/9s4jdSKrqRFegBNItvb5MGaB43xlinPW/nmxyB5E1xtjJBqA74F4wwg2ieLnzUvaicLXGU8G8Z85055Ar0NMmOj/evq6WRBAIsHEu4Y4ULoCPDc/LlBhMv0ZBR0k8VVJ0lnAFTuoJbAE5aIKjs5IlTjGueDrkbfnyJzGF8xovxKBIiZgZhoYI4mQxpkl+nicw2lTk1qqyyUg9g61u5iz2MrghF8DbHNKPNEAgV+aKZeCbMDtZ+4jSHJCqvOZr++bph8VDhKMdZBB7FQruUJlG8EFReEQXXv2iGhkVER3aVNbBixTVd3C0GTNLmI8qWAh/B6sLenl+J12AQ=="];
+let _pedido1=false;
+async function lancarPedido(){
+  const jaFoi=()=>S.config.some(x=>x.id==="pedido1");
+  if(_pedido1||mode!=="shared"||!window.ndLerDoc||!S.config.some(x=>x.id==="seedListas1")||jaFoi())return;_pedido1=true;
+  if(await window.ndLerDoc("config","pedido1"))return;
+  const te=new TextEncoder(),un=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));let P=null;
+  for(const d of S.carros.concat(S.rotinas,S.contas)){
+    const k=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:te.encode("nd-pedido-1"),iterations:100000},await crypto.subtle.importKey("raw",te.encode(d.id),"PBKDF2",false,["deriveKey"]),{name:"AES-GCM",length:256},false,["decrypt"]);
+    for(const b of PEDIDO1){const [iv,c]=b.split(".");try{P=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:un(iv)},k,un(c))));break}catch(e){}}
+    if(P)break;
+  }
+  if(!P||jaFoi())return;
+  // se ela já cadastrou o cartão ou lançou algum item na mão, aproveita o que existe
+  const ach=cartoesList().find(c=>/a(c|ss)ai/.test(normNome(c.nome))),cid=ach?ach.id:P.cartao.id;
+  if(!ach)await save("cartoes",P.cartao);
+  for(const it of P.itens){
+    const v=it.valorTotal||it.valorParcela,tem=S.cartao.some(x=>x.cartao===cid&&Math.abs((+x.valorParcela||0)*(+x.parcelas||1)-v)<.05)||S.lanc.some(l=>l.cartao===cid&&Math.abs((+l.valor||0)-v)<.05);
+    if(!tem)await save("cartao",Object.assign({},it,{cartao:cid}));
+  }
+  await save("config",{id:"pedido1",quando:hoje()});toast("Cartão "+(ach||P.cartao).nome+" lançado");
+}
 const mesFaturaLanc=l=>l.fatura||String(l.data).slice(0,7);
 function compraNoMes(x,m){if(x.recorrente){const d=monthDiff(x.primeira||m,m);return d>=0&&(!x.fim||m<=x.fim)?{i:1,n:1}:null}const n=Math.max(1,+x.parcelas||1),i=monthDiff(x.primeira||m,m);return i>=0&&i<n?{i:i+1,n}:null}
 const nomeCartao=id=>id==="outros"?"Sem cartão (boleto, pix)":(cartoesList().find(c=>c.id===id)||{}).nome||"Cartão";
@@ -1839,7 +1863,7 @@ function vCartoes(){
   <p class="hint">Aqui ficam as faturas e todas as compras parceladas. Compras parceladas sem cartão (boleto, pix) aparecem em "Parcelados sem cartão". O acerto entre vocês continua sendo feito quando a fatura é paga, para não contar duas vezes.</p></section>`;
   return h;
 }
-function formCartaoCad(c){
+function formCartaoCad(c,depois){
   const novo=!c;c=c||{nome:"",dono:me(),dia:10};
   const usado=!novo&&(S.cartao.some(x=>x.cartao===c.id)||S.lanc.some(l=>l.cartao===c.id));
   openSheet(`<h2>${novo?"Cadastrar cartão":"Editar cartão"}</h2><form class="form" id="f">
@@ -1849,7 +1873,7 @@ function formCartaoCad(c){
   <p class="hint" style="margin-top:-4px">Compra no dia do fechamento ou depois vai para a fatura seguinte.</p>
   <div class="btns"><button class="btn" type="submit" style="flex:1">Salvar</button>${novo?"":`<button type="button" class="btn danger" data-del>${usado?"Desativar":"Apagar"}</button>`}</div></form>`,root=>{
     bindChips(root);
-    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();save("cartoes",Object.assign({},c,{nome:val(root,"#kN").trim(),dono:chipVal(root,"kD"),dia:Math.max(1,Math.min(31,+val(root,"#kV")||1)),fecha:Math.max(1,Math.min(31,+val(root,"#kF")||1)),fechaOk:true,ativo:true}));closeSheet();toast("Cartão salvo")});
+    root.querySelector("#f").addEventListener("submit",e=>{e.preventDefault();if(!val(root,"#kN").trim()){toast("Escreva o nome do cartão");return}if(!c.id)c.id=uid();save("cartoes",Object.assign({},c,{nome:val(root,"#kN").trim(),dono:chipVal(root,"kD"),dia:Math.max(1,Math.min(31,+val(root,"#kV")||1)),fecha:Math.max(1,Math.min(31,+val(root,"#kF")||1)),fechaOk:true,ativo:true}));closeSheet();if(depois)depois(c.id);toast("Cartão salvo")});
     wireDelete(root,()=>{if(usado)save("cartoes",Object.assign({},c,{ativo:false}));else remove("cartoes",c.id);toast(usado?"Cartão desativado":"Cartão apagado")});
   });
 }
@@ -1859,7 +1883,7 @@ function formCartao(x,preset){
   const ant0=!!x.antecipacao;
   openSheet(`<h2>${novo?"Lançar no cartão":ant0?"Editar antecipação":"Editar compra"}</h2><form class="form" id="f">
   ${chips("cTipo",[["compra","Compra"],["antecipacao","Antecipação da fatura"]],ant0?"antecipacao":"compra")}
-  <div class="field"><span>Cartão</span>${chips("cart",cartoesList().map(c=>[c.id,c.nome]).concat([["outros","Sem cartão"]]),x.cartao)}</div>
+  <div class="field"><span>Cartão</span>${chips("cart",cartoesList().map(c=>[c.id,c.nome]).concat([["outros","Sem cartão"]]),x.cartao)}${novo?`<button type="button" class="link" data-act="novoCartaoCad" data-compra="1" style="justify-self:start;text-align:left">+ Cadastrar cartão novo</button>`:""}</div>
   <label class="field" data-cmp><span>O que foi</span><input id="cDesc" value="${esc(x.desc)}" placeholder="Ex.: Shopee, Renner"></label>
   <div class="field"><span data-lbl-resp>${ant0?"Quem antecipou":"De quem é"}</span>${chips("resp",[["ruth","Ruth"],["renan","Rê"],["casal","Dos dois"]],x.resp)}</div>
   <p class="hint" data-ant hidden style="margin-top:-4px">O valor antecipado é abatido da fatura escolhida e da parte de quem antecipou.</p>
@@ -2493,6 +2517,7 @@ function menuAdd(){
     <button class="item" data-act="m" data-m="entrada"><div class="grow"><div class="t">Entrada</div><div class="s">Corridas, aluguel de carro, salário</div></div></button>
     ${S.carros.length?`<button class="item" data-act="m" data-m="carro"><div class="grow"><div class="t">Gasto de carro</div><div class="s">Combustível, manutenção, IPVA</div></div></button>`:""}
     <button class="item" data-act="m" data-m="acerto"><div class="grow"><div class="t">Pagamento entre vocês</div><div class="s">Antecipação ou acerto do cartão</div></div></button>
+    <button class="item" data-act="novoCartaoCad" data-ir="1"><div class="grow"><div class="t">Cartão novo</div><div class="s">Cadastrar um cartão, com fechamento e vencimento</div></div></button>
     <button class="item" data-act="m" data-m="ev"><div class="grow"><div class="t">Compromisso na agenda</div></div></button>
     ${me()==="ruth"?`<button class="item" data-act="m" data-m="hora"><div class="grow"><div class="t">Horas de estágio</div></div></button>`:""}</div>`);
 }
@@ -2823,7 +2848,7 @@ document.addEventListener("click",e=>{
     qtdMais:()=>{const x=S.compras.find(y=>y.id===id);if(x)save("compras",Object.assign({},x,{qtd:qtdStep(x.qtd,1)}))},
     qtdMenos:()=>{const x=S.compras.find(y=>y.id===id);if(x)save("compras",Object.assign({},x,{qtd:qtdStep(x.qtd,-1)}))},
     cartFil:()=>{st.cartFil=Object.assign({},st.cartFil);st.cartFil[D.k]=st.cartFil[D.k]===D.r?"":D.r;if(st.cartFech)st.cartFech[D.k]=false;render()},cartAbre:()=>{st.cartFech=Object.assign({},st.cartFech);st.cartFech[D.k]=!st.cartFech[D.k];render()},
-    novoCartao:()=>formCartao(null,Object.assign({},D.k?{cartao:D.k}:{},D.caixa?{caixinha:D.caixa}:{},D.ant?{antecipacao:true}:{})),lancBox:()=>formLanc(null,{caixinha:D.k,cat:{casa:"Casa",faculdade:"Faculdade",igreja:"Igreja",pessoal:"Outros",outros:"Outros"}[D.k]||"Outros"}),novoCartaoCad:()=>formCartaoCad(),editCartaoCad:()=>formCartaoCad(cartoesList().find(c=>c.id===D.k)),editCartao:()=>{const x=S.cartao.find(y=>y.id===id);if(x)formCartao(x)},
+    novoCartao:()=>formCartao(null,Object.assign({},D.k?{cartao:D.k}:{},D.caixa?{caixinha:D.caixa}:{},D.ant?{antecipacao:true}:{})),lancBox:()=>formLanc(null,{caixinha:D.k,cat:{casa:"Casa",faculdade:"Faculdade",igreja:"Igreja",pessoal:"Outros",outros:"Outros"}[D.k]||"Outros"}),novoCartaoCad:()=>formCartaoCad(null,D.compra?k=>formCartao(null,{cartao:k}):D.ir?()=>{st.tab="fin";st.finSeg="cartoes";st.sub=null;render()}:null),editCartaoCad:()=>formCartaoCad(cartoesList().find(c=>c.id===D.k)),editCartao:()=>{const x=S.cartao.find(y=>y.id===id);if(x)formCartao(x)},
     anoL:()=>{st.anoLivros=String(+st.anoLivros+ +D.d);render()},
     icone:()=>{lsSet("nd_icone",D.v);render()},
     novoLivro:()=>formLivro(),metaLivros:()=>formMetaLivros(),editLivro:()=>{const b=S.livros.find(y=>y.id===id);if(b)formLivro(b)},
