@@ -1848,8 +1848,12 @@ function confereBanco(cid,m,it){
   const dif=r2(soma(it)-b.total),falta=b.itens.slice(),sobra=[];
   if(Math.abs(dif)<=.1)return `<div class="s pos" style="font-size:.82em">✓ Bate com a fatura do banco (${brl(b.total)})${dif?" · "+Math.round(Math.abs(dif)*100)+" centavos de arredondamento":""}</div>`;
   it.forEach(y=>{const j=falta.findIndex(z=>Math.abs(z.v-y.valor)<.06);if(j>=0)falta.splice(j,1);else sobra.push(y)});
+  // sobra com outro lançamento de mesmo valor na fatura = provável repetida: mostra as duas cópias, que abrem ao tocar
+  const orig=y=>{const l=y.x.lanc&&S.lanc.find(z=>z.id===y.x.id);return (y.dt?y.dt.slice(8,10)+"/"+y.dt.slice(5,7):"s/ data")+" · "+(l&&l.applePay?"Apple Pay":y.x.conta?"conta fixa":"lançada no app")};
+  const abre=y=>`<button type="button" class="item" data-act="${y.x.lanc?"editLanc":y.x.conta?"editConta":"editCartao"}" data-id="${esc(y.x.id)}"><div class="grow"><div class="t">${esc(y.x.desc)}</div><div class="s">${esc(orig(y))}</div></div><span class="v num">${brl(y.valor)}</span></button>`;
+  const rep=[],so=[],usado=new Set();sobra.forEach(y=>{const g=it.find(z=>z!==y&&!usado.has(z)&&!sobra.includes(z)&&Math.abs(z.valor-y.valor)<.011);if(g){usado.add(g);rep.push([g,y])}else so.push(y)});
   const lin=(n,v)=>`<div class="row between"><span>${esc(n)}</span><b class="num">${brl(v)}</b></div>`;
-  return `<div class="s" style="font-size:.82em;display:grid;gap:4px"><div class="warn">Banco: ${brl(b.total)} · o app está ${brl(Math.abs(dif))} ${dif>0?"acima":"abaixo"}</div>${sobra.length?"<b>No app e não no banco</b>"+sobra.map(y=>lin(y.x.desc,y.valor)).join(""):""}${falta.length?"<b>No banco e não no app</b>"+falta.map(z=>lin(z.dt+" "+z.n,z.v)).join(""):""}</div>`;
+  return `<div class="s" style="font-size:.82em;display:grid;gap:4px"><div class="warn">Banco: ${brl(b.total)} · o app está ${brl(Math.abs(dif))} ${dif>0?"acima":"abaixo"}</div>${rep.length?`<b>Parece repetida (${rep.length})</b><span>Toque na cópia que sobra para apagar.</span>`+rep.map(p=>`<div class="list cartlist">${p.map(abre).join("")}</div>`).join(""):""}${so.length?"<b>No app e não no banco</b>"+`<div class="list cartlist">${so.map(abre).join("")}</div>`:""}${falta.length?"<b>No banco e não no app</b>"+falta.map(z=>lin(z.dt+" "+z.n,z.v)).join(""):""}</div>`;
 }
 function faltaParcelas(){
   const agora=ym(today());let t=0,q=0;
@@ -2630,12 +2634,17 @@ function ingerirAP(){
     remove("applepay",x.id)});
   if(novos.length)toast(novos.length===1?"🍏 Entrou do Apple Pay: "+novos[0]:"🍏 "+novos.length+" compras do Apple Pay entraram");
 }
+// avisa quando já existe outro lançamento com o mesmo valor, no mesmo cartão e com data próxima (lançado à mão, por exemplo)
+function apRepetida(l){
+  const perto=d=>d&&Math.abs(parse(d)-parse(l.data))<=3*864e5,o=S.lanc.find(z=>z.id!==l.id&&z.tipo==="despesa"&&(z.cartao||null)===(l.cartao||null)&&perto(z.data)&&Math.abs((+z.valor||0)-(+l.valor||0))<.011)||S.cartao.find(z=>!z.antecipacao&&z.cartao===l.cartao&&perto(z.dataCompra)&&Math.abs((+z.valorTotal||(+z.valorParcela||0)*(+z.parcelas||1))-(+l.valor||0))<.011);
+  return o?`<div class="warn" style="font-size:.82em">Pode ser repetida: já existe "${esc(o.desc)}" com o mesmo valor. Se for a mesma compra, toque em Editar e apague esta.</div>`:"";
+}
 function apConferirHtml(){
   const L=S.lanc.filter(l=>l.conferir&&l.applePay).sort((a,b)=>String(b.data+(b.hora||"")).localeCompare(String(a.data+(a.hora||""))));if(!L.length)return "";
   const cn=id=>(cartoesList().find(c=>c.id===id)||{}).nome;
   return `<section class="blk"><div class="card" style="display:grid;gap:10px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>🍏 Do Apple Pay · pra conferir (${L.length})</b>${L.length>1?`<button type="button" class="btn ghost sm" data-act="apTodos">Tudo certo</button>`:""}</div>
   <p class="hint" style="margin:0">Entraram sozinhas. Diga se é só de quem pagou ou dos dois. Se foi parcelado ou o cartão não bateu, toque em Editar.</p>
-  ${L.map(l=>`<div style="display:grid;gap:6px;border-top:1px solid var(--line,rgba(127,127,127,.2));padding-top:8px"><div class="row" style="justify-content:space-between;gap:8px"><div style="min-width:0"><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.desc)}</div><div class="s" style="font-size:.82em;opacity:.8">${esc(l.data.slice(8,10)+"/"+l.data.slice(5,7))}${l.hora?" "+esc(l.hora):""} · ${esc(nomeDe(l.pagoPor))} · ${esc(cn(l.cartao)||(l.cartaoAP?l.cartaoAP+" (sem cartão no app)":"sem cartão"))}${(+l.parcelas||1)>1?" · "+l.parcelas+"x":""}</div></div><b style="white-space:nowrap">${brl(l.valor)}</b></div>
+  ${L.map(l=>`${apRepetida(l)}<div style="display:grid;gap:6px;border-top:1px solid var(--line,rgba(127,127,127,.2));padding-top:8px"><div class="row" style="justify-content:space-between;gap:8px"><div style="min-width:0"><div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.desc)}</div><div class="s" style="font-size:.82em;opacity:.8">${esc(l.data.slice(8,10)+"/"+l.data.slice(5,7))}${l.hora?" "+esc(l.hora):""} · ${esc(nomeDe(l.pagoPor))} · ${esc(cn(l.cartao)||(l.cartaoAP?l.cartaoAP+" (sem cartão no app)":"sem cartão"))}${(+l.parcelas||1)>1?" · "+l.parcelas+"x":""}</div></div><b style="white-space:nowrap">${brl(l.valor)}</b></div>
   <div class="btns"><button type="button" class="btn sm" data-act="apOk" data-k="meu" data-id="${esc(l.id)}" style="flex:1">Só ${l.pagoPor==="renan"?"do Rê":"da Ruth"}</button><button type="button" class="btn sm" data-act="apOk" data-k="casal" data-id="${esc(l.id)}" style="flex:1">Dos dois</button><button type="button" class="btn ghost sm" data-act="editLanc" data-id="${esc(l.id)}">Editar</button></div></div>`).join("")}</div></section>`;
 }
 function apCorpo(quem,chave){return JSON.stringify({fields:{quem:{stringValue:quem},chave:{stringValue:chave},valor:{stringValue:"VALOR"},loja:{stringValue:"LOJA"},cartao:{stringValue:"CARTAO"},quando:{stringValue:"DATA"},parcelas:{stringValue:"1"}}})}
